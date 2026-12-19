@@ -19,10 +19,12 @@ import {
 } from "./audio.js";
 import { billiardsGame } from "./games/billiards.js";
 import { airHockeyGame } from "./games/airhockey.js";
+import { cupPongGame } from "./games/cuppong.js";
 
 const GAMES = {
   billiards: billiardsGame,
   airhockey: airHockeyGame,
+  cuppong: cupPongGame,
 };
 
 let selectedGameId = "billiards";
@@ -42,6 +44,7 @@ let cenitalVertical = false;
 let keysPressed = {};
 let touchTurboActive = false;
 let touchAimDir = 0;
+let touchElevDir = 0;
 let touchBrakeActive = false;
 let isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
 let confettiParticles = [];
@@ -110,6 +113,8 @@ function createGameContext() {
     setTouchTurboActive: (v) => { touchTurboActive = v; },
     getTouchAimDir: () => touchAimDir,
     setTouchAimDir: (v) => { touchAimDir = v; },
+    getTouchElevDir: () => touchElevDir,
+    setTouchElevDir: (v) => { touchElevDir = v; },
     getTouchBrakeActive: () => touchBrakeActive,
     setTouchBrakeActive: (v) => { touchBrakeActive = v; },
     getConfettiParticles: () => confettiParticles,
@@ -548,6 +553,25 @@ function setupControls() {
   };
   bindAimBtn("btn-aim-left", -1);
   bindAimBtn("btn-aim-right", 1);
+
+  const bindElevBtn = (id, dir) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!currentGame?.canStartTouchAim?.()) return;
+      touchElevDir = dir;
+      btn.setPointerCapture(e.pointerId);
+    });
+    const stopElev = () => {
+      if (touchElevDir === dir) touchElevDir = 0;
+    };
+    btn.addEventListener("pointerup", stopElev);
+    btn.addEventListener("pointercancel", stopElev);
+  };
+  bindElevBtn("btn-aim-up", 1);
+  bindElevBtn("btn-aim-down", -1);
 
   const shootBtn = document.getElementById("btn-touch-shoot");
   if (shootBtn) {
