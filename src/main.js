@@ -18,9 +18,11 @@ import {
   cycleSoundMode,
 } from "./audio.js";
 import { billiardsGame } from "./games/billiards.js";
+import { airHockeyGame } from "./games/airhockey.js";
 
 const GAMES = {
   billiards: billiardsGame,
+  airhockey: airHockeyGame,
 };
 
 let selectedGameId = "billiards";
@@ -751,10 +753,24 @@ function setupControls() {
     },
     onConnected: (isHost) => {
       onlineModal?.classList.add("hidden");
+      if (isHost && currentGame?.id) {
+        sendOnlineMessage({ type: "game_select", gameId: currentGame.id });
+      }
       currentGame?.restart?.("pvp");
       currentGame?.updateHUD?.(isHost ? "¡Rival conectado! Tu turno (J1)" : "¡Conectado! Turno del Jugador 1");
     },
     onMessage: (msg) => {
+      if (msg.type === "game_select" && !onlineState.isHost) {
+        if (msg.gameId && GAMES[msg.gameId] && currentGame?.id !== msg.gameId) {
+          selectedGameId = msg.gameId;
+          document.querySelectorAll("#game-selector .game-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.game === msg.gameId);
+          });
+          loadGame(msg.gameId);
+          currentGame?.restart?.("pvp");
+        }
+        return;
+      }
       currentGame?.onOnlineMessage?.(msg);
     },
     onDisconnected: () => {
