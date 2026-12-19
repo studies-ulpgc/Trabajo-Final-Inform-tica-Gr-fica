@@ -21,6 +21,11 @@ import { billiardsGame } from "./games/billiards.js";
 import { airHockeyGame } from "./games/airhockey.js";
 import { cupPongGame } from "./games/cuppong.js";
 import { pingPongGame } from "./games/pingpong.js";
+import {
+  RULES_SCHEMA,
+  createDefaultActiveRules,
+  applyPresetToGameRules,
+} from "./config/rulesConfig.js";
 
 const GAMES = {
   billiards: billiardsGame,
@@ -32,15 +37,7 @@ const GAMES = {
 let selectedGameId = "billiards";
 let currentGame = null;
 
-export const activeRules = {
-  billarCallEightPocket: false,
-  billarJumpShot: false,
-  billarFreeBall: false,
-  cupBounceDouble: false,
-  cupAutoRerack: false,
-  cupHeatingUp: false,
-  winScore: 5,
-};
+export const activeRules = createDefaultActiveRules();
 
 let scene, camera, renderer, controls;
 let lampLight = null;
@@ -524,38 +521,138 @@ function ensureSelectedGameReady() {
   return true;
 }
 
-function syncRulesPanelUI(gameId = selectedGameId) {
-  document.getElementById("rules-billiards")?.classList.toggle("hidden", gameId !== "billiards");
-  document.getElementById("rules-cuppong")?.classList.toggle("hidden", gameId !== "cuppong");
-  document.getElementById("rules-points")?.classList.toggle("hidden", gameId !== "airhockey" && gameId !== "pingpong");
+function updatePresetButtonsState(gameId = selectedGameId) {
+  const gameCfg = RULES_SCHEMA[gameId];
+  const normalBtn = document.getElementById("btn-rules-normal");
+  const hardcoreBtn = document.getElementById("btn-hardcore-mode");
+  if (!gameCfg) return;
 
-  const setChk = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.checked = !!val;
-  };
-  setChk("rule-billar-call8", activeRules.billarCallEightPocket);
-  setChk("rule-billar-jump", activeRules.billarJumpShot);
-  setChk("rule-billar-freeball", activeRules.billarFreeBall);
-  setChk("rule-cup-bounce2", activeRules.cupBounceDouble);
-  setChk("rule-cup-rerack", activeRules.cupAutoRerack);
-  setChk("rule-cup-heating", activeRules.cupHeatingUp);
+  let isNormal = true;
+  let isHardcore = true;
 
-  document.querySelectorAll(".pts-btn").forEach((btn) => {
-    btn.classList.toggle("active", Number(btn.dataset.pts) === activeRules.winScore);
+  gameCfg.sections.forEach((sec) => {
+    sec.rules.forEach((rule) => {
+      if (rule.type === "checkbox") {
+        if (!!activeRules[rule.key] !== !!rule.default) isNormal = false;
+        if (!activeRules[rule.key]) isHardcore = false;
+      } else if (rule.type === "points") {
+        if (activeRules[rule.key] !== rule.default) isNormal = false;
+        if (activeRules[rule.key] !== (rule.hardcoreValue ?? 7)) isHardcore = false;
+      }
+    });
   });
 
-  const hardcoreBtn = document.getElementById("btn-hardcore-mode");
-  if (hardcoreBtn) {
-    let isHardcore = false;
-    if (gameId === "billiards") {
-      isHardcore = activeRules.billarCallEightPocket && activeRules.billarJumpShot && activeRules.billarFreeBall;
-    } else if (gameId === "cuppong") {
-      isHardcore = activeRules.cupBounceDouble && activeRules.cupAutoRerack && activeRules.cupHeatingUp;
-    } else {
-      isHardcore = activeRules.winScore === 7;
+  normalBtn?.classList.toggle("active", isNormal);
+  hardcoreBtn?.classList.toggle("active", isHardcore);
+}
+
+function syncRulesPanelUI(gameId = selectedGameId) {
+  const container = document.getElementById("rules-sections-container");
+  const gameCfg = RULES_SCHEMA[gameId];
+  if (!container || !gameCfg) return;
+
+  container.innerHTML = "";
+
+  gameCfg.sections.forEach((sec) => {
+    const secEl = document.createElement("div");
+    secEl.className = "rules-section";
+
+    const checkboxRules = sec.rules.filter((r) => r.type === "checkbox");
+
+    // Cabecera de sección con checkbox maestro estilo Google Fotos (si tiene checkboxes)
+    const headerEl = document.createElement("label");
+    headerEl.className = "rules-section-header";
+
+    let masterChk = null;
+    if (checkboxRules.length > 0) {
+      masterChk = document.createElement("input");
+      masterChk.type = "checkbox";
+      masterChk.className = "section-master-chk";
+
+      const updateMasterState = () => {
+        const checkedCount = checkboxRules.filter((r) => !!activeRules[r.key]).length;
+        masterChk.checked = checkedCount === checkboxRules.length;
+        masterChk.indeterminate = checkedCount > 0 && checkedCount < checkboxRules.length;
+      };
+      updateMasterState();
+
+      masterChk.addEventListener("change", () => {
+        const nextVal = masterChk.checked;
+        checkboxRules.forEach((r) => {
+          activeRules[r.key] = nextVal;
+        });
+        syncRulesPanelUI(gameId);
+      });
+
+      headerEl.appendChild(masterChk);
     }
-    hardcoreBtn.classList.toggle("active", isHardcore);
-  }
+
+    const titleSpan = document.createElement("span");
+    titleSpan.textContent = sec.title;
+    headerEl.appendChild(titleSpan);
+    secEl.appendChild(headerEl);
+
+    const listEl = document.createElement("div");
+    listEl.className = "rules-section-list";
+
+    sec.rules.forEach((rule) => {
+      if (rule.type === "checkbox") {
+        const label = document.createElement("label");
+        label.className = "rule-check";
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = !!activeRules[rule.key];
+        input.addEventListener("change", () => {
+          activeRules[rule.key] = input.checked;
+          if (masterChk) {
+            const checkedCount = checkboxRules.filter((r) => !!activeRules[r.key]).length;
+            masterChk.checked = checkedCount === checkboxRules.length;
+            masterChk.indeterminate = checkedCount > 0 && checkedCount < checkboxRules.length;
+          }
+          updatePresetButtonsState(gameId);
+        });
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = rule.label;
+
+        label.appendChild(input);
+        label.appendChild(textSpan);
+        listEl.appendChild(label);
+      } else if (rule.type === "points") {
+        const row = document.createElement("div");
+        row.className = "rule-points-row";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = `${rule.label}:`;
+
+        const btnRow = document.createElement("div");
+        btnRow.className = "points-btn-row";
+
+        rule.options.forEach((pts) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "pts-btn";
+          b.textContent = String(pts);
+          b.classList.toggle("active", activeRules[rule.key] === pts);
+          b.addEventListener("click", () => {
+            activeRules[rule.key] = pts;
+            syncRulesPanelUI(gameId);
+          });
+          btnRow.appendChild(b);
+        });
+
+        row.appendChild(labelSpan);
+        row.appendChild(btnRow);
+        listEl.appendChild(row);
+      }
+    });
+
+    secEl.appendChild(listEl);
+    container.appendChild(secEl);
+  });
+
+  updatePresetButtonsState(gameId);
 }
 
 function setupControls() {
@@ -582,47 +679,22 @@ function setupControls() {
     });
   });
 
-  // --- Panel de Reglas Personalizadas / Modo Hardcore ---
+  // --- Panel de Reglas de partida (desplegable + Normal / Modo Hardcore) ---
   const rulesBody = document.getElementById("rules-body");
+  const rulesArrow = document.getElementById("rules-toggle-arrow");
   document.getElementById("btn-toggle-rules")?.addEventListener("click", () => {
-    rulesBody?.classList.toggle("hidden");
+    const isHidden = rulesBody?.classList.toggle("hidden");
+    if (rulesArrow) rulesArrow.textContent = isHidden ? "▾" : "▴";
   });
 
-  document.getElementById("btn-hardcore-mode")?.addEventListener("click", () => {
-    if (selectedGameId === "billiards") {
-      const enable = !(activeRules.billarCallEightPocket && activeRules.billarJumpShot && activeRules.billarFreeBall);
-      activeRules.billarCallEightPocket = enable;
-      activeRules.billarJumpShot = enable;
-      activeRules.billarFreeBall = enable;
-    } else if (selectedGameId === "cuppong") {
-      const enable = !(activeRules.cupBounceDouble && activeRules.cupAutoRerack && activeRules.cupHeatingUp);
-      activeRules.cupBounceDouble = enable;
-      activeRules.cupAutoRerack = enable;
-      activeRules.cupHeatingUp = enable;
-    } else {
-      activeRules.winScore = activeRules.winScore === 7 ? 5 : 7;
-    }
+  document.getElementById("btn-rules-normal")?.addEventListener("click", () => {
+    applyPresetToGameRules(activeRules, selectedGameId, "normal");
     syncRulesPanelUI(selectedGameId);
   });
 
-  const bindRuleCheck = (id, key) => {
-    document.getElementById(id)?.addEventListener("change", (e) => {
-      activeRules[key] = !!e.target.checked;
-      syncRulesPanelUI(selectedGameId);
-    });
-  };
-  bindRuleCheck("rule-billar-call8", "billarCallEightPocket");
-  bindRuleCheck("rule-billar-jump", "billarJumpShot");
-  bindRuleCheck("rule-billar-freeball", "billarFreeBall");
-  bindRuleCheck("rule-cup-bounce2", "cupBounceDouble");
-  bindRuleCheck("rule-cup-rerack", "cupAutoRerack");
-  bindRuleCheck("rule-cup-heating", "cupHeatingUp");
-
-  document.querySelectorAll(".pts-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeRules.winScore = Number(btn.dataset.pts) || 5;
-      syncRulesPanelUI(selectedGameId);
-    });
+  document.getElementById("btn-hardcore-mode")?.addEventListener("click", () => {
+    applyPresetToGameRules(activeRules, selectedGameId, "hardcore");
+    syncRulesPanelUI(selectedGameId);
   });
 
   syncRulesPanelUI(selectedGameId);
@@ -812,7 +884,7 @@ function setupControls() {
   });
 
   document.getElementById("btn-play-again").addEventListener("click", () => {
-    if (onlineState.active) sendOnlineMessage({ type: "restart" });
+    if (onlineState.active) sendOnlineMessage({ type: "restart", rules: { ...activeRules } });
     currentGame?.restart?.(currentGame.getMode?.(), currentGame.getBotDifficulty?.());
   });
   document.getElementById("btn-toggle-practice").addEventListener("click", () => {
@@ -896,6 +968,10 @@ function setupControls() {
           currentGame?.restart?.("pvp");
         }
         return;
+      }
+      if (msg.type === "restart" && msg.rules) {
+        Object.assign(activeRules, msg.rules);
+        syncRulesPanelUI(selectedGameId);
       }
       currentGame?.onOnlineMessage?.(msg);
     },
