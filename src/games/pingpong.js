@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { createRigidBody, updatePhysics, AmmoLib } from "../physics.js";
 import { onlineState, sendOnlineMessage } from "../online.js";
 import {
-  playBallCollisionSound,
+  playPingPongTableBounceSound,
+  playPingPongPaddleHitSound,
   playApplauseSound,
   playAwwSound,
   playVictoryFanfare,
@@ -420,7 +421,7 @@ function triggerServe() {
   body.setGravity(new AmmoLib.btVector3(0, -GRAVITY, 0));
   body.setLinearVelocity(new AmmoLib.btVector3(vx, vy, vz));
   body.activate();
-  playBallCollisionSound(0.7);
+  playPingPongPaddleHitSound(0.7);
 }
 
 function checkPaddleHit(player, paddlePos, paddleVel) {
@@ -459,7 +460,7 @@ function checkPaddleHit(player, paddlePos, paddleVel) {
 
     body.setLinearVelocity(new AmmoLib.btVector3(vx, vy, vz));
     body.activate();
-    playBallCollisionSound(0.8);
+    playPingPongPaddleHitSound(0.85);
 
     if (mode === "practice") {
       rallyCount += 1;
@@ -637,7 +638,7 @@ function checkBouncesAndOut() {
   const now = performance.now();
   if (onTableFootprint && by <= BALL_RADIUS + 0.045 && now - lastBounceTime > 140) {
     lastBounceTime = now;
-    playBallCollisionSound(0.35);
+    playPingPongTableBounceSound(0.65);
 
     if (bz > 0) {
       bouncesOnP1 += 1;

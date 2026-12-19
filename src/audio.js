@@ -430,3 +430,219 @@ export function playVictoryFanfare() {
     osc.stop(startTime + 0.58);
   });
 }
+
+// --- Sonidos procedurales para Air Hockey, Cup Pong y Ping-Pong ---
+
+export function playAirHockeyPaddleHitSound(intensity = 0.6) {
+  if (soundMode === "mute" || intensity < 0.05) return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const vol = Math.min(0.65, 0.18 + intensity * 0.45);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(420 + Math.random() * 60, now);
+  osc.frequency.exponentialRampToValueAtTime(115, now + 0.055);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.065);
+}
+
+export function playAirHockeyWallBounceSound(intensity = 0.5) {
+  if (soundMode === "mute" || intensity < 0.05) return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const vol = Math.min(0.45, 0.1 + intensity * 0.32);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(270 + Math.random() * 35, now);
+  osc.frequency.exponentialRampToValueAtTime(90, now + 0.06);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.07);
+}
+
+export function playAirHockeyGoalHornSound() {
+  if (soundMode === "mute") return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(950, now);
+
+  const masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(0.001, now);
+  masterGain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+  masterGain.gain.setValueAtTime(0.24, now + 0.28);
+  masterGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+  filter.connect(masterGain);
+  masterGain.connect(ctx.destination);
+
+  [220, 277.18].forEach((freq) => {
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq, now);
+    osc.connect(filter);
+    osc.start(now);
+    osc.stop(now + 0.48);
+  });
+}
+
+export function playCupPongTableBounceSound(intensity = 0.5) {
+  if (soundMode === "mute" || intensity < 0.05) return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const vol = Math.min(0.4, 0.1 + intensity * 0.28);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(1320 + Math.random() * 140, now);
+  osc.frequency.exponentialRampToValueAtTime(620, now + 0.03);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.036);
+}
+
+export function playCupRimHitSound(intensity = 0.5) {
+  if (soundMode === "mute" || intensity < 0.05) return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const vol = Math.min(0.42, 0.12 + intensity * 0.28);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(780 + Math.random() * 90, now);
+  osc.frequency.exponentialRampToValueAtTime(410, now + 0.045);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.052);
+}
+
+export function playWaterSplashSound() {
+  if (soundMode === "mute") return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const duration = 0.28;
+  const bufferSize = Math.floor(ctx.sampleRate * duration);
+  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(1450, now);
+  filter.frequency.exponentialRampToValueAtTime(420, now + duration);
+  filter.Q.value = 1.4;
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.32, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(now);
+
+  // Pequeño "bloop" de gota
+  const bloop = ctx.createOscillator();
+  const bloopGain = ctx.createGain();
+  bloop.type = "sine";
+  bloop.frequency.setValueAtTime(260, now + 0.02);
+  bloop.frequency.exponentialRampToValueAtTime(540, now + 0.14);
+  bloopGain.gain.setValueAtTime(0.22, now + 0.02);
+  bloopGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+  bloop.connect(bloopGain);
+  bloopGain.connect(ctx.destination);
+  bloop.start(now + 0.02);
+  bloop.stop(now + 0.16);
+}
+
+export function playPingPongTableBounceSound(intensity = 0.6) {
+  if (soundMode === "mute" || intensity < 0.05) return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const vol = Math.min(0.45, 0.14 + intensity * 0.3);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(1750 + Math.random() * 140, now);
+  osc.frequency.exponentialRampToValueAtTime(880, now + 0.025);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.032);
+}
+
+export function playPingPongPaddleHitSound(intensity = 0.7) {
+  if (soundMode === "mute" || intensity < 0.05) return;
+  const ctx = getReadyContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const vol = Math.min(0.55, 0.18 + intensity * 0.36);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(540 + Math.random() * 60, now);
+  osc.frequency.exponentialRampToValueAtTime(185, now + 0.038);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.046);
+}

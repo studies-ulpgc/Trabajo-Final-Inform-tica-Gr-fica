@@ -3,8 +3,9 @@ import * as TWEEN from "@tweenjs/tween.js";
 import { createRigidBody, removeRigidBody, updatePhysics, AmmoLib } from "../physics.js";
 import { onlineState, sendOnlineMessage } from "../online.js";
 import {
-  playBallCollisionSound,
-  playPocketSound,
+  playCupPongTableBounceSound,
+  playCupRimHitSound,
+  playWaterSplashSound,
   playApplauseSound,
   playAwwSound,
   playVictoryFanfare,
@@ -63,6 +64,8 @@ let isBallInFlight = false;
 let flightTime = 0;
 let scoredThisTurn = false;
 let splashTriggeredThisTurn = false;
+let lastTableBounceTime = 0;
+let lastRimHitTime = 0;
 let botThinking = false;
 let victoryOrbitAngle = 0;
 
@@ -518,7 +521,7 @@ function throwBall(customPower = null, customYaw = null, customPitch = null) {
     body.activate();
   }
 
-  playBallCollisionSound(0.6);
+  playCupPongTableBounceSound(0.45);
 }
 
 function removeCupWithAnimation(cup) {
@@ -570,7 +573,7 @@ function checkLiquidTriggers() {
       }
 
       spawnSplash(cup.x, CUP_LIQUID_Y + 0.05, cup.z);
-      playPocketSound();
+      playWaterSplashSound();
       removeCupWithAnimation(cup);
       break;
     }
@@ -1031,6 +1034,30 @@ export const cupPongGame = {
       const body = ballMesh.userData.physicsBody;
       const vel = body ? body.getLinearVelocity() : null;
       const speed = vel ? vel.length() : 0;
+
+      // Detectar bote ligero en mesa o choque en borde de vaso para audio
+      const nowSound = performance.now();
+      const onTable =
+        Math.abs(ballMesh.position.x) <= TABLE_WIDTH / 2 &&
+        Math.abs(ballMesh.position.z) <= TABLE_DEPTH / 2;
+      if (onTable && ballMesh.position.y <= BALL_RADIUS + 0.04 && nowSound - lastTableBounceTime > 120) {
+        playCupPongTableBounceSound(Math.min(1, speed / 8));
+        lastTableBounceTime = nowSound;
+      } else if (
+        ballMesh.position.y >= CUP_HEIGHT - 0.1 &&
+        ballMesh.position.y <= CUP_HEIGHT + BALL_RADIUS + 0.08 &&
+        nowSound - lastRimHitTime > 120
+      ) {
+        for (const c of cups) {
+          if (c.scored) continue;
+          const d = Math.hypot(ballMesh.position.x - c.x, ballMesh.position.z - c.z);
+          if (d >= CUP_TOP_R - 0.05 && d <= CUP_TOP_R + BALL_RADIUS + 0.05) {
+            playCupRimHitSound(Math.min(1, speed / 7));
+            lastRimHitTime = nowSound;
+            break;
+          }
+        }
+      }
       const outOfBounds =
         ballMesh.position.y < -0.6 ||
         Math.abs(ballMesh.position.x) > TABLE_WIDTH / 2 + 1.4 ||

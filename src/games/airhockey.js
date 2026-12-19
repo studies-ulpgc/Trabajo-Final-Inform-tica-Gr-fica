@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { createRigidBody, updatePhysics, AmmoLib } from "../physics.js";
 import { onlineState, sendOnlineMessage } from "../online.js";
 import {
-  playBallCollisionSound,
+  playAirHockeyPaddleHitSound,
+  playAirHockeyWallBounceSound,
+  playAirHockeyGoalHornSound,
   playApplauseSound,
   playAwwSound,
   playVictoryFanfare,
@@ -59,6 +61,9 @@ const remoteP2Target = p2Pos.clone();
 let lastNetSendTime = 0;
 let lastPaddleSendTime = 0;
 let lastHitSoundTime = 0;
+let lastWallSoundTime = 0;
+let prevPuckVx = 0;
+let prevPuckVz = 0;
 let victoryOrbitAngle = 0;
 
 // Raycasting y punteros táctiles/ratón
@@ -512,7 +517,7 @@ function resolvePaddlePuckCollision(paddlePos, paddleVel) {
 
     const now = performance.now();
     if (now - lastHitSoundTime > 55) {
-      playBallCollisionSound(Math.min(1, speed / 12));
+      playAirHockeyPaddleHitSound(Math.min(1, speed / 12));
       lastHitSoundTime = now;
     }
   }
@@ -635,6 +640,7 @@ function checkGoals() {
 
   if (!scorer) return;
 
+  playAirHockeyGoalHornSound();
   goalCooldown = 1.1;
   if (mode === "practice") {
     scores[1] += 1;
@@ -908,9 +914,27 @@ export const airHockeyGame = {
           resolvePaddlePuckCollision(p2Pos, p2Vel);
         }
 
-        // Mantener disco dentro de límites verticales y evitar que se escape si va muy rápido
+        // Mantener disco dentro de límites verticales y detectar rebote en bandas
         if (puckMesh) {
           puckMesh.position.y = PUCK_HEIGHT / 2 + 0.005;
+          const body = puckMesh.userData.physicsBody;
+          if (body) {
+            const v = body.getLinearVelocity();
+            const vx = v.x();
+            const vz = v.z();
+            const hitZWall = Math.abs(puckMesh.position.z) > TABLE_DEPTH / 2 - PUCK_RADIUS - 0.08 && prevPuckVz * vz < 0;
+            const hitXWall =
+              Math.abs(puckMesh.position.x) > TABLE_WIDTH / 2 - PUCK_RADIUS - 0.08 &&
+              Math.abs(puckMesh.position.z) > GOAL_WIDTH / 2 &&
+              prevPuckVx * vx < 0;
+            const nowWall = performance.now();
+            if ((hitZWall || hitXWall) && nowWall - lastWallSoundTime > 65) {
+              playAirHockeyWallBounceSound(Math.min(1, Math.hypot(vx, vz) / 10));
+              lastWallSoundTime = nowWall;
+            }
+            prevPuckVx = vx;
+            prevPuckVz = vz;
+          }
         }
 
         checkGoals();
@@ -1017,6 +1041,7 @@ export const airHockeyGame = {
       remotePuckTarget.set(msg.px, PUCK_HEIGHT / 2 + 0.005, msg.pz);
       remoteP1Target.set(msg.p1x, PADDLE_HEIGHT / 2, msg.p1z);
     } else if (msg.type === "ah_goal" && !onlineState.isHost) {
+      playAirHockeyGoalHornSound();
       scores = msg.scores || scores;
       if (msg.result?.event === "win") {
         gameOver = true;
