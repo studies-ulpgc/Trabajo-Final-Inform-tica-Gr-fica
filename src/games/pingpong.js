@@ -15,8 +15,11 @@ const TABLE_DEPTH = 8.4;
 const NET_HEIGHT = 0.34;
 const BALL_RADIUS = 0.10;
 const PADDLE_RADIUS = 0.36;
-const WIN_SCORE = 5;
 const GRAVITY = 9.8;
+
+function getWinScore() {
+  return ctx?.getActiveRules?.().winScore || 5;
+}
 
 const DIFF_SETTINGS = {
   easy: { trackSpeed: 5.0, errorXY: 0.34, returnSpeed: 6.4 },
@@ -570,7 +573,7 @@ function awardPoint(scorer, reasonText) {
   // Saque alterno
   server = server === 1 ? 2 : 1;
 
-  if (scores[scorer] >= WIN_SCORE) {
+  if (scores[scorer] >= getWinScore()) {
     gameOver = true;
     winner = scorer;
     const result = {
@@ -728,7 +731,7 @@ function updateHUD(customBanner = null) {
     b1.textContent = isPractice ? String(rallyCount) : String(scores[1]);
   }
   if (s1) {
-    s1.textContent = isPractice ? `Récord: ${bestRally}` : `Puntos · Meta: ${WIN_SCORE}`;
+    s1.textContent = isPractice ? `Récord: ${bestRally}` : `Puntos · Meta: ${getWinScore()}`;
   }
 
   const b2 = document.getElementById("badge-p2");
@@ -738,7 +741,7 @@ function updateHUD(customBanner = null) {
     b2.textContent = String(scores[2]);
   }
   if (s2) {
-    s2.textContent = `Puntos · Meta: ${WIN_SCORE}`;
+    s2.textContent = `Puntos · Meta: ${getWinScore()}`;
   }
 
   if (customBanner) {
@@ -806,7 +809,7 @@ export const pingPongGame = {
     updateHUD(
       mode === "practice"
         ? "Ping-Pong · Práctica (Pulsa Espacio o Toca)"
-        : `Ping-Pong · Saque: J1 (Primero a ${WIN_SCORE})`
+        : `Ping-Pong · Saque: J1 (Primero a ${getWinScore()})`
     );
     if (!ctx.getIsARSession()) ctx.setCameraMode(1);
   },

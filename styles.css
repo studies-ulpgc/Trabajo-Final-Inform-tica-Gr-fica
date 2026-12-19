@@ -453,6 +453,105 @@ canvas {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+.rules-panel-wrapper {
+  margin-bottom: 14px;
+  text-align: left;
+}
+.rules-header-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rules-toggle-btn {
+  flex: 1;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.rules-toggle-btn:hover {
+  background: #f0f9ff;
+  border-color: #38bdf8;
+}
+.hardcore-btn {
+  background: #fff1f2;
+  border: 1.5px solid #fda4af;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #be123c;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.hardcore-btn.active {
+  background: linear-gradient(180deg, #f43f5e, #e11d48);
+  border-color: #be123c;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+}
+.rules-body {
+  margin-top: 8px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.rules-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rule-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+.rule-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+.rule-points-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+}
+.points-btn-row {
+  display: flex;
+  gap: 6px;
+}
+.pts-btn {
+  width: 34px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pts-btn.active {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+}
 .mode-grid {
   display: flex;
   flex-direction: column;

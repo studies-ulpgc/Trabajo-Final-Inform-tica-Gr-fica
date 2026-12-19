@@ -76,6 +76,16 @@ let lastBallSyncTime = 0;
 let lastAimSendTime = 0;
 let remoteTargetAimAngle = null;
 let lastPocketPos = new THREE.Vector3();
+let lastPocketIdx = null;
+let lastEightPocketIdx = null;
+let targetPocketRing = null;
+let freeBallPending = false;
+let jumpShotArmed = false;
+let freeBallListenerBound = false;
+const fbRaycaster = new THREE.Raycaster();
+const fbNdc = new THREE.Vector2();
+const fbPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const fbInvMat = new THREE.Matrix4();
 
 function canLocalPlayerAct() {
   if (gameState.gameOver || ctx.getIsPaused() || ctx.isStartModalOpen()) return false;
@@ -367,12 +377,18 @@ function checkOutOfBounds() {
 function checkPockets() {
   balls.forEach((ball) => {
     if (ball.userData.ballInfo.pocketed) return;
-    for (const pocket of POCKETS) {
+    for (let idx = 0; idx < POCKETS.length; idx++) {
+      const pocket = POCKETS[idx];
       const dx = ball.position.x - pocket.x;
       const dz = ball.position.z - pocket.z;
       if (Math.hypot(dx, dz) < POCKET_RADIUS) {
         ball.userData.ballInfo.pocketed = true;
         lastPocketPos.copy(pocket);
+        if (ball.userData.ballInfo.number === 8) {
+          lastEightPocketIdx = idx;
+        } else if (ball.userData.ballInfo.number !== 0) {
+          lastPocketIdx = idx;
+        }
         registerBallPocketed(ball);
         playPocketSound();
 
@@ -428,6 +444,58 @@ function respawnCueBallIfPocketed() {
   body.activate();
 }
 
+function onTablePointerDownForFreeBall(e) {
+  if (!freeBallPending || !canLocalPlayerAct() || !areAllBallsStopped() || isShooting) return;
+  if (e.target !== ctx.renderer.domElement) return;
+
+  const rect = ctx.renderer.domElement.getBoundingClientRect();
+  fbNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  fbNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  fbRaycaster.setFromCamera(fbNdc, ctx.camera);
+
+  ctx.worldGroup.updateMatrixWorld(true);
+  fbInvMat.copy(ctx.worldGroup.matrixWorld).invert();
+  const localRay = fbRaycaster.ray.clone().applyMatrix4(fbInvMat);
+  const hit = new THREE.Vector3();
+  if (!localRay.intersectPlane(fbPlane, hit)) return;
+
+  const maxX = TABLE_WIDTH / 2 - BALL_RADIUS - 0.16;
+  const maxZ = TABLE_DEPTH / 2 - BALL_RADIUS - 0.16;
+  const px = THREE.MathUtils.clamp(hit.x, -maxX, maxX);
+  const pz = THREE.MathUtils.clamp(hit.z, -maxZ, maxZ);
+
+  const minClear = BALL_RADIUS * 2.15;
+  for (const b of balls) {
+    if (b === cueBall || b.userData.ballInfo.pocketed) continue;
+    if (Math.hypot(b.position.x - px, b.position.z - pz) < minClear) return;
+  }
+
+  cueBall.position.set(px, BALL_RADIUS, pz);
+  const body = cueBall.userData.physicsBody;
+  if (body) {
+    const t = new AmmoLib.btTransform();
+    t.setIdentity();
+    t.setOrigin(new AmmoLib.btVector3(px, BALL_RADIUS, pz));
+    body.setWorldTransform(t);
+    body.setLinearVelocity(new AmmoLib.btVector3(0, 0, 0));
+    body.setAngularVelocity(new AmmoLib.btVector3(0, 0, 0));
+    body.activate();
+  }
+  freeBallPending = false;
+  updateHUD(`Bola colocada · Turno: Jugador ${gameState.turn}`);
+  if (onlineState.active) {
+    sendOnlineMessage({
+      type: "sync_balls",
+      final: true,
+      balls: balls.map((b) => ({
+        x: b.position.x, y: b.position.y, z: b.position.z,
+        qx: b.quaternion.x, qy: b.quaternion.y, qz: b.quaternion.z, qw: b.quaternion.w,
+        pocketed: b.userData.ballInfo.pocketed,
+      })),
+    });
+  }
+}
+
 export const billiardsGame = {
   id: "billiards",
   name: "Billar 8",
@@ -447,6 +515,10 @@ export const billiardsGame = {
     lastBallSyncTime = 0;
     lastAimSendTime = 0;
     remoteTargetAimAngle = null;
+    lastPocketIdx = null;
+    lastEightPocketIdx = null;
+    freeBallPending = false;
+    jumpShotArmed = false;
 
     buildTable(ctx.worldGroup);
     ctx.worldGroup.traverse((child) => {
@@ -454,6 +526,20 @@ export const billiardsGame = {
     });
     spawnBalls(ctx.worldGroup);
     initCue(ctx.worldGroup);
+
+    const ringGeo = new THREE.RingGeometry(POCKET_RADIUS * 0.85, POCKET_RADIUS * 1.15, 28);
+    ringGeo.rotateX(-Math.PI / 2);
+    targetPocketRing = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    targetPocketRing.visible = false;
+    ctx.worldGroup.add(targetPocketRing);
+
+    if (!freeBallListenerBound && ctx.renderer) {
+      ctx.renderer.domElement.addEventListener("pointerdown", onTablePointerDownForFreeBall);
+      freeBallListenerBound = true;
+    }
 
     resetGameState("pvp");
     saveTurnSnapshot();
@@ -473,6 +559,11 @@ export const billiardsGame = {
     });
 
     wasMoving = false;
+    lastPocketIdx = null;
+    lastEightPocketIdx = null;
+    freeBallPending = false;
+    jumpShotArmed = false;
+    if (targetPocketRing) targetPocketRing.visible = false;
     resetGameState(newMode, newDiff);
     spawnBalls(ctx.worldGroup);
     saveTurnSnapshot();
@@ -699,9 +790,35 @@ export const billiardsGame = {
       respawnCueBallIfPocketed();
 
       if (!onlineState.active || onlineState.isHost) {
-        const result = evaluateTurnEnd(findFreeSpot);
+        const rules = ctx?.getActiveRules?.() || {};
+        let result = evaluateTurnEnd(findFreeSpot);
+
+        // Regla Hardcore: Tronera obligatoria opuesta para la Bola 8
+        if (
+          rules.billarCallEightPocket &&
+          result?.event === "win" &&
+          lastPocketIdx !== null &&
+          lastEightPocketIdx !== null &&
+          lastEightPocketIdx !== (5 - lastPocketIdx)
+        ) {
+          const loser = gameState.turn;
+          const opp = loser === 1 ? 2 : 1;
+          gameState.gameOver = true;
+          gameState.winner = opp;
+          result = {
+            event: "early_eight_loss",
+            winner: opp,
+            reason: `Jugador ${loser} metió la Bola 8 en tronera incorrecta`,
+          };
+        }
+
         if (result) {
-          updateHUD(result.message || result.reason);
+          if (rules.billarFreeBall && result.event === "foul" && gameState.mode !== "practice") {
+            freeBallPending = true;
+            updateHUD(`${result.message || result.reason} · Clic en mesa: bola en mano`);
+          } else {
+            updateHUD(result.message || result.reason);
+          }
 
           if (result.event === "assigned") {
             const isBot = gameState.mode === "bot" && result.player === 2;
@@ -820,6 +937,19 @@ export const billiardsGame = {
       remoteTargetAimAngle = null;
     }
 
+    // Mostrar anillo en tronera obligatoria de la Bola 8 si aplica la regla
+    if (targetPocketRing) {
+      const rules = ctx?.getActiveRules?.() || {};
+      const onEight = gameState.mode !== "practice" && gameState.groups[gameState.turn] && getRemainingCount(gameState.turn) === 0;
+      if (rules.billarCallEightPocket && onEight && lastPocketIdx !== null && !gameState.gameOver) {
+        const reqPocket = POCKETS[5 - lastPocketIdx];
+        targetPocketRing.visible = true;
+        targetPocketRing.position.set(reqPocket.x, 0.025, reqPocket.z);
+      } else {
+        targetPocketRing.visible = false;
+      }
+    }
+
     updateCue(dt, stopped && !gameState.gameOver, !!(ctx.keysPressed["ArrowDown"] || ctx.getTouchBrakeActive()));
     updateMobileControlsVisibility();
 
@@ -837,6 +967,12 @@ export const billiardsGame = {
   },
 
   onKeyDown(e) {
+    const rules = ctx?.getActiveRules?.() || {};
+    if (e.code === "KeyJ" && rules.billarJumpShot && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {
+      jumpShotArmed = !jumpShotArmed;
+      updateHUD(jumpShotArmed ? "Salto (Jump Shot) activado ⤴" : `Turno: Jugador ${gameState.turn}`);
+      return;
+    }
     if (
       e.code === "Space" &&
       areAllBallsStopped() &&
@@ -847,6 +983,7 @@ export const billiardsGame = {
       !ctx.isStartModalOpen()
     ) {
       e.preventDefault();
+      freeBallPending = false;
       saveTurnSnapshot();
       startCharge();
     }
@@ -854,7 +991,18 @@ export const billiardsGame = {
 
   onKeyUp(e) {
     if (e.code === "Space" && isCharging && canLocalPlayerAct()) {
+      const doJump = jumpShotArmed;
+      jumpShotArmed = false;
       releaseShot();
+      if (doJump && cueBall?.userData.physicsBody) {
+        setTimeout(() => {
+          const body = cueBall?.userData.physicsBody;
+          if (!body) return;
+          const v = body.getLinearVelocity();
+          body.setLinearVelocity(new AmmoLib.btVector3(v.x(), 4.1, v.z()));
+          body.activate();
+        }, 115);
+      }
     }
   },
 
@@ -1070,6 +1218,13 @@ export const billiardsGame = {
   },
 
   destroy() {
+    if (freeBallListenerBound && ctx?.renderer) {
+      ctx.renderer.domElement.removeEventListener("pointerdown", onTablePointerDownForFreeBall);
+      freeBallListenerBound = false;
+    }
+    targetPocketRing = null;
+    freeBallPending = false;
+    jumpShotArmed = false;
     wasMoving = false;
     remoteTargetAimAngle = null;
     balls.length = 0;

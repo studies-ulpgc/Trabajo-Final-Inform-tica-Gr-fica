@@ -18,8 +18,11 @@ const PUCK_RADIUS = 0.24;
 const PUCK_HEIGHT = 0.08;
 const PADDLE_RADIUS = 0.38;
 const PADDLE_HEIGHT = 0.18;
-const WIN_SCORE = 5;
 const MAX_PUCK_SPEED = 16.5;
+
+function getWinScore() {
+  return ctx?.getActiveRules?.().winScore || 5;
+}
 
 const DIFF_SETTINGS = {
   easy: { speed: 4.5, attackSpeed: 6.2, errorZ: 0.42, reaction: 0.08 },
@@ -660,7 +663,7 @@ function checkGoals() {
   const isBot = mode === "bot" && scorer === 2;
   const scorerLabel = isBot ? "BOT IA" : `JUGADOR ${scorer}`;
 
-  if (scores[scorer] >= WIN_SCORE) {
+  if (scores[scorer] >= getWinScore()) {
     gameOver = true;
     winner = scorer;
     const result = {
@@ -751,7 +754,7 @@ function updateHUD(customBanner = null) {
     b1.textContent = String(scores[1]);
   }
   if (s1) {
-    s1.textContent = isPractice ? `Goles: ${scores[1]}` : `Goles · Meta: ${WIN_SCORE}`;
+    s1.textContent = isPractice ? `Goles: ${scores[1]}` : `Goles · Meta: ${getWinScore()}`;
   }
 
   const b2 = document.getElementById("badge-p2");
@@ -761,7 +764,7 @@ function updateHUD(customBanner = null) {
     b2.textContent = String(scores[2]);
   }
   if (s2) {
-    s2.textContent = `Goles · Meta: ${WIN_SCORE}`;
+    s2.textContent = `Goles · Meta: ${getWinScore()}`;
   }
 
   if (customBanner) {
@@ -794,7 +797,7 @@ export const airHockeyGame = {
     resetPaddles();
     resetPuck(0);
     bindPointerListeners();
-    updateHUD(`Air Hockey · Primero a ${WIN_SCORE}`);
+    updateHUD(`Air Hockey · Primero a ${getWinScore()}`);
     ctx.setCameraMode(1);
   },
 
@@ -823,7 +826,7 @@ export const airHockeyGame = {
     updateHUD(
       mode === "practice"
         ? "Air Hockey · Práctica libre"
-        : `Air Hockey · Primero a ${WIN_SCORE}`
+        : `Air Hockey · Primero a ${getWinScore()}`
     );
     if (!ctx.getIsARSession()) ctx.setCameraMode(1);
   },

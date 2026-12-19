@@ -64,6 +64,9 @@ let isBallInFlight = false;
 let flightTime = 0;
 let scoredThisTurn = false;
 let splashTriggeredThisTurn = false;
+let bouncedOnTableThisTurn = false;
+let streak = { 1: 0, 2: 0 };
+let reracked = { 1: false, 2: false };
 let lastTableBounceTime = 0;
 let lastRimHitTime = 0;
 let botThinking = false;
@@ -499,6 +502,7 @@ function throwBall(customPower = null, customYaw = null, customPitch = null) {
   flightTime = 0;
   scoredThisTurn = false;
   splashTriggeredThisTurn = false;
+  bouncedOnTableThisTurn = false;
 
   const origin = getLaunchOrigin(turn);
   ballMesh.position.copy(origin);
@@ -557,9 +561,9 @@ function checkLiquidTriggers() {
     const horizDist = Math.hypot(dx, dz);
 
     if (
-      horizDist < CUP_TOP_R * 0.85 &&
-      ballMesh.position.y <= CUP_LIQUID_Y + BALL_RADIUS * 0.65 &&
-      ballMesh.position.y >= 0.06
+      horizDist < CUP_TOP_R * 0.92 &&
+      ballMesh.position.y <= CUP_LIQUID_Y + BALL_RADIUS * 0.9 &&
+      ballMesh.position.y >= 0.04
     ) {
       splashTriggeredThisTurn = true;
       scoredThisTurn = true;
@@ -580,12 +584,65 @@ function checkLiquidTriggers() {
   }
 }
 
+function rerackThreeCups(owner) {
+  const remaining = cups.filter((c) => c.owner === owner && !c.scored);
+  if (remaining.length !== 3) return;
+
+  const spacingZ = CUP_TOP_R * 2.15;
+  const spacingX = spacingZ * 0.866;
+  const apexX = owner === 1 ? -2.45 : 2.45;
+  const dir = owner === 1 ? -1 : 1;
+  const positions = [
+    { x: apexX, z: 0 },
+    { x: apexX + dir * spacingX, z: -spacingZ / 2 },
+    { x: apexX + dir * spacingX, z: spacingZ / 2 },
+  ];
+
+  remaining.forEach((cup, idx) => {
+    const pos = positions[idx];
+    cup.x = pos.x;
+    cup.z = pos.z;
+    cup.mesh.position.set(pos.x, 0, pos.z);
+    const body = cup.mesh.userData.physicsBody;
+    if (body) {
+      const t = new AmmoLib.btTransform();
+      t.setIdentity();
+      t.setOrigin(new AmmoLib.btVector3(pos.x, 0, pos.z));
+      body.setWorldTransform(t);
+      body.activate();
+    }
+  });
+}
+
 function finishTurn() {
   isBallInFlight = false;
   flightTime = 0;
 
   if (onlineState.active && !onlineState.isHost) {
     return;
+  }
+
+  const rules = ctx?.getActiveRules?.() || {};
+
+  // Aplicar reglas extra al acertar (tiro con bote doble, heating up)
+  let bonusRemoved = 0;
+  if (scoredThisTurn && mode !== "practice") {
+    streak[turn] = (streak[turn] || 0) + 1;
+    if (rules.cupBounceDouble && bouncedOnTableThisTurn) {
+      bonusRemoved += 1;
+    }
+    if (rules.cupHeatingUp && streak[turn] >= 3) {
+      bonusRemoved += 1;
+    }
+    if (bonusRemoved > 0) {
+      const targetOwner = turn === 1 ? 2 : 1;
+      for (let b = 0; b < bonusRemoved; b++) {
+        const extra = cups.find((c) => c.owner === targetOwner && !c.scored);
+        if (extra) removeCupWithAnimation(extra);
+      }
+    }
+  } else if (!scoredThisTurn && mode !== "practice") {
+    streak[turn] = 0;
   }
 
   if (mode === "practice") {
@@ -628,6 +685,10 @@ function finishTurn() {
   if (scoredThisTurn && remTarget === 0) {
     gameOver = true;
     winner = turn;
+    isCharging = false;
+    botThinking = false;
+    if (arcGroup) arcGroup.visible = false;
+    if (ballMesh) ballMesh.visible = false;
     const isBotWin = mode === "bot" && turn === 2;
     const winnerName = isBotWin ? "el Bot" : `Jugador ${turn}`;
     result = {
@@ -647,11 +708,26 @@ function finishTurn() {
       ctx.playVictoryAnimation(result, TABLE_WIDTH, TABLE_DEPTH);
     }
   } else if (scoredThisTurn) {
+    if (rules.cupAutoRerack && remTarget === 3 && !reracked[targetOwner]) {
+      reracked[targetOwner] = true;
+      rerackThreeCups(targetOwner);
+    }
+
     const isBot = mode === "bot" && turn === 2;
     const pName = isBot ? "BOT IA" : `JUGADOR ${turn}`;
+    let title = `¡${pName} ACIERTA!`;
+    let sub = `Quedan ${remTarget} vasos · Tira otra vez`;
+    if (rules.cupBounceDouble && bouncedOnTableThisTurn) {
+      title = `¡TIRO CON BOTE x2!`;
+    } else if (rules.cupHeatingUp && streak[turn] >= 3) {
+      title = `🔥🔥 ¡${pName} ON FIRE!`;
+      sub = `Racha x${streak[turn]} (+1 vaso extra) · Quedan ${remTarget}`;
+    } else if (rules.cupHeatingUp && streak[turn] === 2) {
+      title = `🔥 ¡${pName} HEATING UP!`;
+    }
     announcement = {
-      title: `¡${pName} ACIERTA!`,
-      sub: `Quedan ${remTarget} vasos · Tira otra vez`,
+      title,
+      sub,
       type: turn === 1 ? "solid" : "stripe",
       badgeText: String(6 - remTarget),
     };
@@ -858,6 +934,8 @@ export const cupPongGame = {
     isCharging = false;
     isBallInFlight = false;
     botThinking = false;
+    streak = { 1: 0, 2: 0 };
+    reracked = { 1: false, 2: false };
     power = 0;
     remotePower = 0;
     aimYaw = getBaseYaw(1);
@@ -892,6 +970,8 @@ export const cupPongGame = {
     isCharging = false;
     isBallInFlight = false;
     botThinking = false;
+    streak = { 1: 0, 2: 0 };
+    reracked = { 1: false, 2: false };
     power = 0;
     remotePower = 0;
     aimYaw = getBaseYaw(1);
@@ -1041,6 +1121,7 @@ export const cupPongGame = {
         Math.abs(ballMesh.position.x) <= TABLE_WIDTH / 2 &&
         Math.abs(ballMesh.position.z) <= TABLE_DEPTH / 2;
       if (onTable && ballMesh.position.y <= BALL_RADIUS + 0.04 && nowSound - lastTableBounceTime > 120) {
+        bouncedOnTableThisTurn = true;
         playCupPongTableBounceSound(Math.min(1, speed / 8));
         lastTableBounceTime = nowSound;
       } else if (

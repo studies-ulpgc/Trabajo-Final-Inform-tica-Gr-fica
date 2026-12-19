@@ -34,6 +34,63 @@
           </button>
         </div>
 
+        <div class="rules-panel-wrapper">
+          <div class="rules-header-row">
+            <button id="btn-toggle-rules" class="rules-toggle-btn" type="button">
+              ⚙️ Reglas personalizadas ▾
+            </button>
+            <button id="btn-hardcore-mode" class="hardcore-btn" type="button" title="Activar todas las reglas estrictas del juego">
+              🔥 Modo Hardcore
+            </button>
+          </div>
+
+          <div id="rules-body" class="rules-body hidden">
+            <!-- Reglas Billar -->
+            <div id="rules-billiards" class="rules-group">
+              <label class="rule-check">
+                <input type="checkbox" id="rule-billar-call8" />
+                <span>Tronera obligatoria para la Bola 8 (opuesta a la última metida)</span>
+              </label>
+              <label class="rule-check">
+                <input type="checkbox" id="rule-billar-jump" />
+                <span>Modo Salto (tecla <strong>J</strong> para saltar bolas)</span>
+              </label>
+              <label class="rule-check">
+                <input type="checkbox" id="rule-billar-freeball" />
+                <span>Bola en mano libre tras falta (clic en mesa)</span>
+              </label>
+            </div>
+
+            <!-- Reglas Cup Pong -->
+            <div id="rules-cuppong" class="rules-group hidden">
+              <label class="rule-check">
+                <input type="checkbox" id="rule-cup-bounce2" />
+                <span>Tiro con bote vale doble (elimina 2 vasos)</span>
+              </label>
+              <label class="rule-check">
+                <input type="checkbox" id="rule-cup-rerack" />
+                <span>Re-rack automático al quedar 3 vasos</span>
+              </label>
+              <label class="rule-check">
+                <input type="checkbox" id="rule-cup-heating" />
+                <span>Racha (Heating Up: 2 seguidos / On Fire: 3)</span>
+              </label>
+            </div>
+
+            <!-- Reglas Air Hockey / Ping-Pong -->
+            <div id="rules-points" class="rules-group hidden">
+              <div class="rule-points-row">
+                <span>Puntos para ganar:</span>
+                <div class="points-btn-row">
+                  <button type="button" class="pts-btn" data-pts="3">3</button>
+                  <button type="button" class="pts-btn active" data-pts="5">5</button>
+                  <button type="button" class="pts-btn" data-pts="7">7</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="mode-grid">
           <button id="btn-mode-practice" class="mode-btn">
             <span class="mode-title">Modo Práctica</span>

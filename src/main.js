@@ -32,6 +32,16 @@ const GAMES = {
 let selectedGameId = "billiards";
 let currentGame = null;
 
+export const activeRules = {
+  billarCallEightPocket: false,
+  billarJumpShot: false,
+  billarFreeBall: false,
+  cupBounceDouble: false,
+  cupAutoRerack: false,
+  cupHeatingUp: false,
+  winScore: 5,
+};
+
 let scene, camera, renderer, controls;
 let lampLight = null;
 export const worldGroup = new THREE.Group();
@@ -121,6 +131,7 @@ function createGameContext() {
     setTouchBrakeActive: (v) => { touchBrakeActive = v; },
     getConfettiParticles: () => confettiParticles,
     clearConfettiParticles,
+    getActiveRules: () => activeRules,
     showWiiAnnouncement,
     showGameOverModal,
     playVictoryAnimation,
@@ -513,6 +524,40 @@ function ensureSelectedGameReady() {
   return true;
 }
 
+function syncRulesPanelUI(gameId = selectedGameId) {
+  document.getElementById("rules-billiards")?.classList.toggle("hidden", gameId !== "billiards");
+  document.getElementById("rules-cuppong")?.classList.toggle("hidden", gameId !== "cuppong");
+  document.getElementById("rules-points")?.classList.toggle("hidden", gameId !== "airhockey" && gameId !== "pingpong");
+
+  const setChk = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!val;
+  };
+  setChk("rule-billar-call8", activeRules.billarCallEightPocket);
+  setChk("rule-billar-jump", activeRules.billarJumpShot);
+  setChk("rule-billar-freeball", activeRules.billarFreeBall);
+  setChk("rule-cup-bounce2", activeRules.cupBounceDouble);
+  setChk("rule-cup-rerack", activeRules.cupAutoRerack);
+  setChk("rule-cup-heating", activeRules.cupHeatingUp);
+
+  document.querySelectorAll(".pts-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.pts) === activeRules.winScore);
+  });
+
+  const hardcoreBtn = document.getElementById("btn-hardcore-mode");
+  if (hardcoreBtn) {
+    let isHardcore = false;
+    if (gameId === "billiards") {
+      isHardcore = activeRules.billarCallEightPocket && activeRules.billarJumpShot && activeRules.billarFreeBall;
+    } else if (gameId === "cuppong") {
+      isHardcore = activeRules.cupBounceDouble && activeRules.cupAutoRerack && activeRules.cupHeatingUp;
+    } else {
+      isHardcore = activeRules.winScore === 7;
+    }
+    hardcoreBtn.classList.toggle("active", isHardcore);
+  }
+}
+
 function setupControls() {
   // --- Selector de Juego ---
   const gameBtns = document.querySelectorAll("#game-selector .game-btn");
@@ -522,6 +567,7 @@ function setupControls() {
       const gameId = btn.dataset.game;
       selectedGameId = gameId;
       gameBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      syncRulesPanelUI(gameId);
 
       if (GAMES[gameId]) {
         if (startSubtitle) {
@@ -535,6 +581,51 @@ function setupControls() {
       }
     });
   });
+
+  // --- Panel de Reglas Personalizadas / Modo Hardcore ---
+  const rulesBody = document.getElementById("rules-body");
+  document.getElementById("btn-toggle-rules")?.addEventListener("click", () => {
+    rulesBody?.classList.toggle("hidden");
+  });
+
+  document.getElementById("btn-hardcore-mode")?.addEventListener("click", () => {
+    if (selectedGameId === "billiards") {
+      const enable = !(activeRules.billarCallEightPocket && activeRules.billarJumpShot && activeRules.billarFreeBall);
+      activeRules.billarCallEightPocket = enable;
+      activeRules.billarJumpShot = enable;
+      activeRules.billarFreeBall = enable;
+    } else if (selectedGameId === "cuppong") {
+      const enable = !(activeRules.cupBounceDouble && activeRules.cupAutoRerack && activeRules.cupHeatingUp);
+      activeRules.cupBounceDouble = enable;
+      activeRules.cupAutoRerack = enable;
+      activeRules.cupHeatingUp = enable;
+    } else {
+      activeRules.winScore = activeRules.winScore === 7 ? 5 : 7;
+    }
+    syncRulesPanelUI(selectedGameId);
+  });
+
+  const bindRuleCheck = (id, key) => {
+    document.getElementById(id)?.addEventListener("change", (e) => {
+      activeRules[key] = !!e.target.checked;
+      syncRulesPanelUI(selectedGameId);
+    });
+  };
+  bindRuleCheck("rule-billar-call8", "billarCallEightPocket");
+  bindRuleCheck("rule-billar-jump", "billarJumpShot");
+  bindRuleCheck("rule-billar-freeball", "billarFreeBall");
+  bindRuleCheck("rule-cup-bounce2", "cupBounceDouble");
+  bindRuleCheck("rule-cup-rerack", "cupAutoRerack");
+  bindRuleCheck("rule-cup-heating", "cupHeatingUp");
+
+  document.querySelectorAll(".pts-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeRules.winScore = Number(btn.dataset.pts) || 5;
+      syncRulesPanelUI(selectedGameId);
+    });
+  });
+
+  syncRulesPanelUI(selectedGameId);
 
   // --- Controles táctiles ---
   const bindAimBtn = (id, dir) => {
@@ -780,18 +871,27 @@ function setupControls() {
     onConnected: (isHost) => {
       onlineModal?.classList.add("hidden");
       if (isHost && currentGame?.id) {
-        sendOnlineMessage({ type: "game_select", gameId: currentGame.id });
+        sendOnlineMessage({
+          type: "game_select",
+          gameId: currentGame.id,
+          rules: { ...activeRules },
+        });
       }
       currentGame?.restart?.("pvp");
       currentGame?.updateHUD?.(isHost ? "¡Rival conectado! Tu turno (J1)" : "¡Conectado! Turno del Jugador 1");
     },
     onMessage: (msg) => {
       if (msg.type === "game_select" && !onlineState.isHost) {
+        if (msg.rules) {
+          Object.assign(activeRules, msg.rules);
+          syncRulesPanelUI(msg.gameId || selectedGameId);
+        }
         if (msg.gameId && GAMES[msg.gameId] && currentGame?.id !== msg.gameId) {
           selectedGameId = msg.gameId;
           document.querySelectorAll("#game-selector .game-btn").forEach((b) => {
             b.classList.toggle("active", b.dataset.game === msg.gameId);
           });
+          syncRulesPanelUI(msg.gameId);
           loadGame(msg.gameId);
           currentGame?.restart?.("pvp");
         }
