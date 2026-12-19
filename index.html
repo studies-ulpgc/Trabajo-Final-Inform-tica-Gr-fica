@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Billar 3D - Three.js & Ammo.js</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/gh/kripken/ammo.js@HEAD/builds/ammo.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  </head>
+  <body>
+    <div id="start-modal" class="modal-overlay wii-intro-overlay">
+      <div class="wii-intro-box">
+        <div class="wii-logo-pill">WII SPORTS EDITION</div>
+        <h1 class="wii-main-title">· BILLAR 3D ·</h1>
+        <p class="start-subtitle">Pulsa en cualquier modo para empezar la partida</p>
+
+        <div class="mode-grid">
+          <button id="btn-mode-practice" class="mode-btn">
+            <span class="mode-title">Modo Práctica</span>
+            <span class="mode-desc">Entrena solo y rebobina tiros</span>
+          </button>
+
+          <button id="btn-mode-pvp" class="mode-btn">
+            <span class="mode-title">1 vs 1 Local</span>
+            <span class="mode-desc">Dos jugadores en el mismo equipo</span>
+          </button>
+
+          <button id="btn-mode-online" class="mode-btn online-mode-btn">
+            <span class="mode-title">🌐 1 vs 1 Online</span>
+            <span class="mode-desc">Crea una sala y comparte el enlace con un amigo</span>
+          </button>
+
+          <div class="bot-box">
+            <span class="mode-title">Vs Bot</span>
+            <div class="diff-row">
+              <button class="diff-btn" data-diff="easy">Fácil</button>
+              <button class="diff-btn" data-diff="medium">Medio</button>
+              <button class="diff-btn" data-diff="hard">Difícil</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AHORA FUERA DE #start-modal -->
+    <div id="online-modal" class="modal-overlay hidden">
+      <div class="modal-card wii-card">
+        <div class="gameover-icon">🌐</div>
+        <h2 id="online-modal-title">Sala Multijugador</h2>
+        <p id="online-modal-status" class="start-subtitle">Creando sala...</p>
+
+        <div id="online-share-box" class="online-share-box hidden">
+          <input id="online-link-input" type="text" readonly />
+          <div class="online-btn-row">
+            <button id="btn-copy-link" class="primary-btn">📋 Copiar enlace</button>
+            <button id="btn-share-link" class="secondary-btn">Compartir</button>
+          </div>
+        </div>
+
+        <button id="btn-cancel-online" class="secondary-btn wii-full-btn" style="margin-top: 12px;">
+          Cancelar
+        </button>
+      </div>
+    </div>
+
+    <div id="pause-modal" class="modal-overlay wii-pause-overlay hidden">
+      <div class="modal-card wii-card">
+        <div class="gameover-icon">⏸️</div>
+        <h2>Juego en Pausa</h2>
+        <p class="start-subtitle">La partida está detenida</p>
+        <div class="mode-grid">
+          <button id="btn-resume" class="primary-btn wii-full-btn">▶ Continuar partida</button>
+          <button id="btn-pause-restart" class="secondary-btn wii-full-btn">↺ Reiniciar mesa</button>
+          <button id="btn-pause-menu" class="secondary-btn wii-full-btn">☰ Menú principal</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-top">
+      <div id="card-p1" class="player-card p1 active">
+        <div id="badge-p1" class="group-badge open" title="Grupo asignado">?</div>
+        <div class="player-info">
+          <span id="name-p1" class="player-name">Jugador 1</span>
+          <span id="sub-p1" class="player-sub">Mesa abierta · 7 rest.</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="turn-banner" class="turn-banner">Turno: Jugador 1</div>
+
+        <div class="pocketed-dropdown-wrapper">
+          <button id="btn-pocketed-toggle" class="hud-pill-btn">
+            Bolas metidas (<span id="pocketed-count">0</span>)
+          </button>
+          <div id="pocketed-panel" class="pocketed-panel hidden">
+            <div id="pocketed-list" class="pocketed-list">
+              <span class="empty-msg">Aún no ha caído ninguna bola</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="card-p2" class="player-card p2">
+        <div class="player-info right">
+          <span id="name-p2" class="player-name">Jugador 2</span>
+          <span id="sub-p2" class="player-sub">Mesa abierta · 7 rest.</span>
+        </div>
+        <div id="badge-p2" class="group-badge open" title="Grupo asignado">?</div>
+      </div>
+    </div>
+
+    <!-- Marco visual para la ventana secundaria PiP (Cenital / Bola) -->
+    <div id="pip-wrapper" class="pip-wrapper hidden">
+      <div id="pip-frame" class="pip-frame">
+        <span id="pip-label" class="pip-label">Vista Cenital</span>
+      </div>
+      <button id="btn-pip-rot" class="pip-rot-btn hidden" title="Girar vista cenital">↻</button>
+    </div>
+
+    <div id="wii-announcement" class="wii-announcement hidden">
+      <div id="wii-ann-badge" class="wii-ann-badge"></div>
+      <div class="wii-ann-texts">
+        <span id="wii-ann-title" class="wii-ann-title">JUGADOR 1</span>
+        <span id="wii-ann-sub" class="wii-ann-sub">Juega con Lisas (1 - 7)</span>
+      </div>
+    </div>
+
+    <div id="hud-actions">
+      <button id="btn-pause" class="icon-btn" title="Pausar (Esc)">⏸</button>
+      <button id="btn-rewind" class="icon-btn hidden" title="Rebobinar último tiro (Práctica)">⏪</button>
+      <button id="btn-surrender" class="icon-btn danger" title="Rendirse">🏳️</button>
+      <button id="btn-sound-mode" class="hud-pill-btn sound-pill" title="Cambiar modo de sonido">👥 Audiencia</button>
+      <button id="btn-help" class="icon-btn help" title="Controles e instrucciones">?</button>
+    </div>
+
+    <div id="help-modal" class="modal-overlay hidden">
+      <div class="modal-card wii-card">
+        <div class="modal-header">
+          <h3>Controles y Reglas</h3>
+          <button id="btn-close-help" class="close-btn">✕</button>
+        </div>
+
+        <h4 style="margin: 10px 0 6px; color: #0284c7;">En PC</h4>
+        <ul class="help-list">
+          <li><strong>← / →</strong>: Apuntar el taco (mantén <strong>Shift</strong> para giro rápido).</li>
+          <li><strong>Mantener Espacio</strong>: Cargar potencia (de verde a rojo).</li>
+          <li><strong>↓ (Flecha Abajo)</strong>: Frenar / reducir potencia mientras cargas.</li>
+          <li><strong>Enter</strong>: Modo Turbo (acelera giro, carga y movimiento).</li>
+          <li><strong>1 · 2 · 3</strong>: Vista Tiro, Cenital 2D (H/V) y Libre 3D.</li>
+          <li><strong>Esc</strong>: Pausar partida o volver al menú principal.</li>
+        </ul>
+
+        <h4 style="margin: 14px 0 6px; color: #0284c7;">En Móvil y Realidad Aumentada (AR)</h4>
+        <ul class="help-list">
+          <li><strong>◀ / ▶</strong>: Girar y apuntar el taco alrededor de la bola blanca.</li>
+          <li><strong>Mantener 🎱 TIRO</strong>: Cargar potencia y soltar para golpear.</li>
+          <li><strong>↓ Frenar / ✕</strong>: Bajar potencia o cancelar el tiro mientras cargas.</li>
+          <li><strong>⚡ Turbo</strong>: Activa o desactiva la cámara rápida durante tu turno.</li>
+          <li><strong>Modo AR</strong>: Apunta al suelo o mesa y toca la pantalla para colocar el billar.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="gameover-modal" class="modal-overlay hidden">
+      <div class="modal-card wii-card gameover-card">
+        <div id="gameover-icon" class="gameover-icon">🏆</div>
+        <h2 id="gameover-title">¡Victoria!</h2>
+        <p id="gameover-reason">Jugador 1 gana la partida</p>
+        <div class="gameover-buttons">
+          <button id="btn-play-again" class="primary-btn">Jugar otra vez</button>
+          <button id="btn-toggle-practice" class="secondary-btn">Menú principal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles táctiles (Móvil / Tablet / DOM Overlay en AR) -->
+    <div id="mobile-controls" class="mobile-controls hidden">
+      <div class="mobile-left-group">
+        <button id="btn-touch-turbo" class="touch-pill-btn turbo-btn" title="Acelerar velocidad (Turbo)">⚡ Turbo</button>
+        <button id="btn-touch-brake" class="touch-pill-btn brake-btn hidden" title="Reducir potencia">↓ Frenar</button>
+      </div>
+
+      <div class="mobile-aim-buttons" id="mobile-aim-pad">
+        <button id="btn-aim-left" class="aim-dir-btn" title="Girar izquierda">◀</button>
+        <button id="btn-aim-right" class="aim-dir-btn" title="Girar derecha">▶</button>
+      </div>
+
+      <div class="mobile-right-group">
+        <button id="btn-touch-cancel" class="touch-pill-btn cancel-btn hidden" title="Cancelar tiro">✕</button>
+        <button id="btn-touch-shoot" class="touch-shoot-btn">🎱 TIRO</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div class="cam-controls">
+        <button id="btn-cam-1" class="active">1 · Vista Tiro</button>
+        <button id="btn-cam-2">2 · Cenital</button>
+        <button id="btn-cenital-rot" title="Girar cenital Horizontal/Vertical">↻ H/V</button>
+        <button id="btn-cam-3">3 · Libre 3D</button>
+        <!-- Botón de ventana flotante multi-vista (disponible tanto en AR como en PC) -->
+        <button id="btn-pip-mode" title="Abrir ventana flotante con Vista Cenital o desde la Bola">PiP: Off</button>
+      </div>
+    </div>
+
+    <script src="./src/main.js"></script>
+  </body>
+</html>
