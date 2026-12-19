@@ -20,11 +20,13 @@ import {
 import { billiardsGame } from "./games/billiards.js";
 import { airHockeyGame } from "./games/airhockey.js";
 import { cupPongGame } from "./games/cuppong.js";
+import { pingPongGame } from "./games/pingpong.js";
 
 const GAMES = {
   billiards: billiardsGame,
   airhockey: airHockeyGame,
   cuppong: cupPongGame,
+  pingpong: pingPongGame,
 };
 
 let selectedGameId = "billiards";
