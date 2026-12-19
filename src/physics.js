@@ -1,5 +1,6 @@
 export let physicsWorld;
 export const rigidBodies = [];
+const allRigidBodies = new Set();
 const margin = 0.02;
 let transformAux1;
 export let AmmoLib;
@@ -114,6 +115,7 @@ export function createRigidBody(mesh, shape, mass, pos, quat, options = {}) {
   }
 
   physicsWorld.addRigidBody(body);
+  allRigidBodies.add(body);
   return body;
 }
 
@@ -149,6 +151,7 @@ export function removeRigidBody(mesh) {
   if (mesh.userData.ballInfo) {
     ballMeshesByNumber.delete(mesh.userData.ballInfo.number);
   }
+  allRigidBodies.delete(mesh.userData.physicsBody);
   physicsWorld.removeRigidBody(mesh.userData.physicsBody);
   AmmoLib.destroy(mesh.userData.physicsBody);
   mesh.userData.physicsBody = null;
@@ -157,4 +160,16 @@ export function removeRigidBody(mesh) {
   if (idx !== -1) {
     rigidBodies.splice(idx, 1);
   }
+}
+
+export function clearAllPhysicsBodies() {
+  if (!physicsWorld) return;
+  for (const body of allRigidBodies) {
+    physicsWorld.removeRigidBody(body);
+    AmmoLib.destroy(body);
+  }
+  allRigidBodies.clear();
+  rigidBodies.length = 0;
+  ballMeshesByNumber.clear();
+  resetCueBallContactHistory();
 }

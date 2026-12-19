@@ -12,8 +12,27 @@
     <div id="start-modal" class="modal-overlay wii-intro-overlay">
       <div class="wii-intro-box">
         <div class="wii-logo-pill">WII SPORTS EDITION</div>
-        <h1 class="wii-main-title">· BILLAR 3D ·</h1>
-        <p class="start-subtitle">Pulsa en cualquier modo para empezar la partida</p>
+        <h1 class="wii-main-title">· SALÓN DE JUEGOS 3D ·</h1>
+        <p id="start-subtitle" class="start-subtitle">Elige un juego y pulsa en cualquier modo para empezar</p>
+
+        <div id="game-selector" class="game-selector" role="tablist" aria-label="Selector de juego">
+          <button class="game-btn active" data-game="billiards" type="button">
+            <span class="game-icon">🎱</span>
+            <span class="game-name">Billar 8</span>
+          </button>
+          <button class="game-btn" data-game="airhockey" type="button">
+            <span class="game-icon">🏒</span>
+            <span class="game-name">Air Hockey</span>
+          </button>
+          <button class="game-btn" data-game="cuppong" type="button">
+            <span class="game-icon">🥤</span>
+            <span class="game-name">Cup Pong</span>
+          </button>
+          <button class="game-btn" data-game="pingpong" type="button">
+            <span class="game-icon">🏓</span>
+            <span class="game-name">Ping-Pong</span>
+          </button>
+        </div>
 
         <div class="mode-grid">
           <button id="btn-mode-practice" class="mode-btn">
