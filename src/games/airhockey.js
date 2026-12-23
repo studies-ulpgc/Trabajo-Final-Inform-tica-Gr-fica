@@ -649,7 +649,10 @@ function checkGoals() {
   const isBot = mode === "bot" && scorer === 2;
   const scorerLabel = isBot ? "BOT IA" : `JUGADOR ${scorer}`;
 
-  if (scores[scorer] >= getWinScore()) {
+  const winGoal = getWinScore();
+  const isSuddenDeath = !!ctx?.getActiveRules?.().suddenDeath && scores[1] === winGoal - 1 && scores[2] === winGoal - 1;
+
+  if (scores[scorer] >= winGoal) {
     gameOver = true;
     winner = scorer;
     const result = {
@@ -682,12 +685,16 @@ function checkGoals() {
   if (isBot) playAwwSound();
   else playApplauseSound();
 
-  updateHUD(`¡Gol de ${scorerLabel}! (${scores[1]} - ${scores[2]})`);
+  updateHUD(
+    isSuddenDeath
+      ? `⚡ ¡MUERTE SÚBITA! (${scores[1]} - ${scores[2]})`
+      : `¡Gol de ${scorerLabel}! (${scores[1]} - ${scores[2]})`
+  );
   ctx.showWiiAnnouncement({
-    title: `¡GOL DE ${scorerLabel}!`,
-    sub: `Marcador: ${scores[1]} - ${scores[2]}`,
-    type: scorer === 1 ? "solid" : "stripe",
-    badgeText: String(scores[scorer]),
+    title: isSuddenDeath ? "⚡ ¡MUERTE SÚBITA!" : `¡GOL DE ${scorerLabel}!`,
+    sub: isSuddenDeath ? "El próximo gol gana la partida" : `Marcador: ${scores[1]} - ${scores[2]}`,
+    type: isSuddenDeath ? "foul" : scorer === 1 ? "solid" : "stripe",
+    badgeText: isSuddenDeath ? "⚡" : String(scores[scorer]),
   });
 
   if (onlineState.active && onlineState.isHost) {

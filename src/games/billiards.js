@@ -27,6 +27,9 @@ import {
   getChargePower,
   applyRemoteChargeAndShot,
   setRemotePower,
+  englishSpin,
+  setEnglishSpin,
+  adjustEnglishSpin,
 } from "../cue.js";
 import { onlineState, sendOnlineMessage } from "../online.js";
 import {
@@ -36,6 +39,7 @@ import {
   rewindLastShot,
   registerBallPocketed,
   registerFirstBallHit,
+  registerRailContact,
   evaluateTurnEnd,
   getRemainingCount,
   surrenderGame,
@@ -519,6 +523,7 @@ export const billiardsGame = {
     lastEightPocketIdx = null;
     freeBallPending = false;
     jumpShotArmed = false;
+    setEnglishSpin(0);
 
     buildTable(ctx.worldGroup);
     ctx.worldGroup.traverse((child) => {
@@ -563,6 +568,7 @@ export const billiardsGame = {
     lastEightPocketIdx = null;
     freeBallPending = false;
     jumpShotArmed = false;
+    setEnglishSpin(0);
     if (targetPocketRing) targetPocketRing.visible = false;
     resetGameState(newMode, newDiff);
     spawnBalls(ctx.worldGroup);
@@ -723,6 +729,17 @@ export const billiardsGame = {
         for (const ballNumber of getCueBallContacts()) {
           registerFirstBallHit(ballNumber);
         }
+        if (gameState.firstBallHit !== null && !gameState.railTouchedAfterContact) {
+          const railLimitX = TABLE_WIDTH / 2 - BALL_RADIUS - 0.28;
+          const railLimitZ = TABLE_DEPTH / 2 - BALL_RADIUS - 0.28;
+          for (const b of balls) {
+            if (b.userData.ballInfo.pocketed) continue;
+            if (Math.abs(b.position.x) >= railLimitX || Math.abs(b.position.z) >= railLimitZ) {
+              registerRailContact();
+              break;
+            }
+          }
+        }
         checkPockets();
         checkOutOfBounds();
         checkBallCollisionsAudio();
@@ -791,7 +808,7 @@ export const billiardsGame = {
 
       if (!onlineState.active || onlineState.isHost) {
         const rules = ctx?.getActiveRules?.() || {};
-        let result = evaluateTurnEnd(findFreeSpot);
+        let result = evaluateTurnEnd(findFreeSpot, rules);
 
         // Regla Hardcore: Tronera obligatoria opuesta para la Bola 8
         if (
@@ -971,6 +988,13 @@ export const billiardsGame = {
     if (e.code === "KeyJ" && rules.jumpShot && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {
       jumpShotArmed = !jumpShotArmed;
       updateHUD(jumpShotArmed ? "Salto (Jump Shot) activado ⤴" : `Turno: Jugador ${gameState.turn}`);
+      return;
+    }
+    if ((e.code === "KeyQ" || e.code === "KeyE") && rules.englishSpin && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {
+      adjustEnglishSpin(e.code === "KeyQ" ? -0.25 : 0.25);
+      const pct = Math.round(englishSpin * 100);
+      const dirLabel = pct === 0 ? "Centro" : pct < 0 ? `Izq ${Math.abs(pct)}%` : `Der ${pct}%`;
+      updateHUD(`Efecto lateral: ${dirLabel}`);
       return;
     }
     if (

@@ -11,6 +11,8 @@ export const gameState = {
   allPocketed: [],
   cueBallPocketedThisTurn: false,
   firstBallHit: null, // Primera bola que toca la blanca en el tiro
+  railTouchedAfterContact: false,
+  extraTurns: 0,
   gameOver: false,
   winner: null,
   winReason: "",
@@ -26,6 +28,8 @@ export function resetGameState(mode = gameState.mode, difficulty = gameState.bot
   gameState.allPocketed = [];
   gameState.cueBallPocketedThisTurn = false;
   gameState.firstBallHit = null;
+  gameState.railTouchedAfterContact = false;
+  gameState.extraTurns = 0;
   gameState.gameOver = false;
   gameState.winner = null;
   gameState.winReason = "";
@@ -36,6 +40,7 @@ export function saveTurnSnapshot() {
   gameState.pocketedThisTurn = [];
   gameState.cueBallPocketedThisTurn = false;
   gameState.firstBallHit = null;
+  gameState.railTouchedAfterContact = false;
   resetCueBallContactHistory();
 
   gameState.snapshot = balls.map((b) => ({
@@ -50,6 +55,12 @@ export function saveTurnSnapshot() {
 export function registerFirstBallHit(ballNumber) {
   if (gameState.firstBallHit === null && ballNumber !== 0) {
     gameState.firstBallHit = ballNumber;
+  }
+}
+
+export function registerRailContact() {
+  if (gameState.firstBallHit !== null) {
+    gameState.railTouchedAfterContact = true;
   }
 }
 
@@ -107,8 +118,20 @@ export function getRemainingCount(player) {
   ).length;
 }
 
-export function evaluateTurnEnd(findFreeSpotFn) {
+export function evaluateTurnEnd(findFreeSpotFn, activeRules = {}) {
   if (gameState.gameOver) return null;
+
+  const rules = {
+    assignOnFirstPocket: activeRules.assignOnFirstPocket !== false,
+    scratchFoul: activeRules.scratchFoul !== false,
+    earlyEightLoss: activeRules.earlyEightLoss !== false,
+    noHitEightFirst: activeRules.noHitEightFirst !== false,
+    noHitOpponentFirst: activeRules.noHitOpponentFirst !== false,
+    noHitAnyBall: !!activeRules.noHitAnyBall,
+    railAfterContact: !!activeRules.railAfterContact,
+    pocketOpponentFoul: !!activeRules.pocketOpponentFoul,
+    doubleTurnOnScratch: !!activeRules.doubleTurnOnScratch,
+  };
 
   if (gameState.mode === "practice") {
     const eightBall = balls.find((b) => b.userData.ballInfo.number === 8);
@@ -146,45 +169,81 @@ export function evaluateTurnEnd(findFreeSpotFn) {
   const remainingBeforeShot = myGroup ? getRemainingCount(p) + ownPocketedThisTurn : 7;
 
   if (eightPocketed) {
-    gameState.gameOver = true;
-
-    if (myGroup && remainingBeforeShot === 0 && !scratch) {
+    if (myGroup && remainingBeforeShot === 0 && !(scratch && rules.scratchFoul)) {
+      gameState.gameOver = true;
       gameState.winner = p;
       gameState.winReason = `¡Jugador ${p} mete la Bola 8 y gana la partida!`;
       return { event: "win", winner: p, reason: gameState.winReason };
-    } else {
+    }
+
+    if (rules.earlyEightLoss) {
+      gameState.gameOver = true;
       gameState.winner = opp;
       gameState.winReason = scratch
         ? `¡Falta con la blanca al meter la 8! Gana Jugador ${opp}`
         : `¡Bola 8 metida antes de tiempo! Gana Jugador ${opp}`;
       return { event: "early_eight_loss", winner: opp, reason: gameState.winReason };
     }
+
+    // Si earlyEightLoss está desactivada, recolocar la Bola 8 y ceder turno
+    const eightBall = balls.find((b) => b.userData.ballInfo.number === 8);
+    if (eightBall) {
+      const freePos = findFreeSpotFn(2.0, 0);
+      eightBall.userData.ballInfo.pocketed = false;
+      eightBall.position.copy(freePos);
+      eightBall.scale.set(1, 1, 1);
+      eightBall.visible = true;
+      const body = eightBall.userData.physicsBody;
+      if (body) {
+        const t = new AmmoLib.btTransform();
+        t.setIdentity();
+        t.setOrigin(new AmmoLib.btVector3(freePos.x, freePos.y, freePos.z));
+        body.setWorldTransform(t);
+        body.setLinearVelocity(new AmmoLib.btVector3(0, 0, 0));
+        body.setAngularVelocity(new AmmoLib.btVector3(0, 0, 0));
+        body.activate();
+      }
+      gameState.allPocketed = gameState.allPocketed.filter((n) => n !== 8);
+    }
+    gameState.extraTurns = 0;
+    gameState.turn = opp;
+    return {
+      event: "foul",
+      foulTitle: "BOLA 8 RECOLOCADA",
+      foulSub: "Entró antes de tiempo · Turno rival",
+      message: `Bola 8 recolocada. Turno de Jugador ${opp}`,
+    };
   }
 
   const hit = gameState.firstBallHit;
+  const coloredPocketed = pocketed.filter((n) => n !== 8);
   let foulReason = null;
 
-  if (scratch) {
+  if (scratch && rules.scratchFoul) {
     foulReason = "Falta: cayó la bola blanca";
-  } else if (hit === null) {
+  } else if (hit === null && rules.noHitAnyBall) {
     foulReason = "Falta: no tocaste ninguna bola";
-  } else if (!myGroup && hit === 8) {
+  } else if (!myGroup && hit === 8 && rules.noHitEightFirst) {
     foulReason = "Falta: tocaste la Bola 8 en mesa abierta";
   } else if (myGroup) {
-    if (remainingBeforeShot === 0 && hit !== 8) {
+    if (remainingBeforeShot === 0 && hit !== 8 && rules.noHitEightFirst) {
       foulReason = "Falta: debías tocar primero la Bola 8";
-    } else if (remainingBeforeShot > 0) {
+    } else if (remainingBeforeShot > 0 && hit !== null) {
       const hitGroup = hit === 8 ? "eight" : hit < 8 ? "solid" : "stripe";
-      if (hitGroup !== myGroup) {
-        foulReason = `Falta: tocaste primero una bola ${hit === 8 ? "negra" : "del rival"}`;
+      if (hit === 8 && rules.noHitEightFirst) {
+        foulReason = "Falta: tocaste primero la bola negra";
+      } else if (hit !== 8 && hitGroup !== myGroup && rules.noHitOpponentFirst) {
+        foulReason = "Falta: tocaste primero una bola del rival";
       }
     }
   }
 
-  const coloredPocketed = pocketed.filter((n) => n !== 8);
-  let assignedNow = false;
+  if (!foulReason && rules.railAfterContact && hit !== null && coloredPocketed.length === 0 && !gameState.railTouchedAfterContact) {
+    foulReason = "Falta: ninguna bola tocó banda tras el impacto";
+  }
 
-  if (!gameState.groups[1] && coloredPocketed.length > 0 && !foulReason) {
+  let assignedNow = false;
+  if (rules.assignOnFirstPocket && !gameState.groups[1] && coloredPocketed.length > 0 && !foulReason) {
     const firstBall = coloredPocketed[0];
     const chosenGroup = firstBall < 8 ? "solid" : "stripe";
     gameState.groups[p] = chosenGroup;
@@ -193,23 +252,45 @@ export function evaluateTurnEnd(findFreeSpotFn) {
   }
 
   const updatedGroup = gameState.groups[p];
-  const scoredOwnBall =
-    updatedGroup &&
-    coloredPocketed.some((n) => (updatedGroup === "solid" ? n < 8 : n > 8));
+  const scoredOwnBall = updatedGroup
+    ? coloredPocketed.some((n) => (updatedGroup === "solid" ? n < 8 : n > 8))
+    : (!rules.assignOnFirstPocket && coloredPocketed.length > 0);
   const scoredOpponentBall =
     updatedGroup &&
     coloredPocketed.some((n) => (updatedGroup === "solid" ? n > 8 : n < 8));
 
-  if (foulReason || scoredOpponentBall) {
+  if (foulReason || (scoredOpponentBall && rules.pocketOpponentFoul)) {
+    const isRealFoul = !!foulReason || rules.pocketOpponentFoul;
+    if (scratch && rules.doubleTurnOnScratch) {
+      gameState.extraTurns = 1;
+    } else {
+      gameState.extraTurns = 0;
+    }
     gameState.turn = opp;
     const msg = foulReason
-      ? `${foulReason}. Turno de Jugador ${opp}`
+      ? `${foulReason}. Turno de Jugador ${opp}${gameState.extraTurns > 0 ? " (2 tiros)" : ""}`
       : `Metiste una bola del rival. Turno de Jugador ${opp}`;
     return {
       event: "foul",
-      foulTitle: foulReason ? "FALTA" : "CAMBIO DE TURNO",
-      foulSub: foulReason || "Entró una bola del rival",
+      foulTitle: isRealFoul ? "FALTA" : "CAMBIO DE TURNO",
+      foulSub: foulReason || "Falta por meter bola rival",
       message: msg,
+    };
+  }
+
+  if (scoredOpponentBall && !scoredOwnBall) {
+    if (gameState.extraTurns > 0) {
+      gameState.extraTurns -= 1;
+      return {
+        event: "keep_turn",
+        player: p,
+        message: `2º tiro por falta previa · Jugador ${p}`,
+      };
+    }
+    gameState.turn = opp;
+    return {
+      event: "switch_turn",
+      message: `Entró bola rival. Turno de Jugador ${opp}`,
     };
   }
 
@@ -221,6 +302,15 @@ export function evaluateTurnEnd(findFreeSpotFn) {
       message: assignedNow
         ? `Jugador ${p} juega con ${updatedGroup === "solid" ? "Lisas (1-7)" : "Rayadas (9-15)"}`
         : `¡Buena bola! Repite tiro Jugador ${p}`,
+    };
+  }
+
+  if (gameState.extraTurns > 0) {
+    gameState.extraTurns -= 1;
+    return {
+      event: "keep_turn",
+      player: p,
+      message: `2º tiro por falta previa · Jugador ${p}`,
     };
   }
 

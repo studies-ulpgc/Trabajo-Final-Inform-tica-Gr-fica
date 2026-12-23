@@ -561,7 +561,13 @@ function awardPoint(scorer, reasonText) {
   // Saque alterno
   server = server === 1 ? 2 : 1;
 
-  if (scores[scorer] >= getWinScore()) {
+  const winPts = getWinScore();
+  const suddenDeath = !!ctx?.getActiveRules?.().suddenDeath;
+  const reachedTarget = scores[scorer] >= winPts;
+  const leadByTwo = Math.abs(scores[1] - scores[2]) >= 2;
+  const hasWon = reachedTarget && (suddenDeath || leadByTwo || scores[1] < winPts - 1 || scores[2] < winPts - 1);
+
+  if (hasWon) {
     gameOver = true;
     winner = scorer;
     const result = {
@@ -595,13 +601,16 @@ function awardPoint(scorer, reasonText) {
   if (isBot) playAwwSound();
   else playApplauseSound();
 
-  const banner = `${reasonText} · Saque: ${mode === "bot" && server === 2 ? "Bot" : `J${server}`}`;
+  const isSuddenDeathNow = suddenDeath && scores[1] === winPts - 1 && scores[2] === winPts - 1;
+  const banner = isSuddenDeathNow
+    ? `⚡ ¡MUERTE SÚBITA! (${scores[1]} - ${scores[2]}) · Saque: ${mode === "bot" && server === 2 ? "Bot" : `J${server}`}`
+    : `${reasonText} · Saque: ${mode === "bot" && server === 2 ? "Bot" : `J${server}`}`;
   updateHUD(banner);
   ctx.showWiiAnnouncement({
-    title: `PUNTO: ${scorerLabel}`,
-    sub: `${scores[1]} - ${scores[2]} · Saque J${server}`,
-    type: scorer === 1 ? "solid" : "stripe",
-    badgeText: String(scores[scorer]),
+    title: isSuddenDeathNow ? "⚡ ¡MUERTE SÚBITA!" : `PUNTO: ${scorerLabel}`,
+    sub: isSuddenDeathNow ? "Punto de oro · El siguiente gana" : `${scores[1]} - ${scores[2]} · Saque J${server}`,
+    type: isSuddenDeathNow ? "foul" : scorer === 1 ? "solid" : "stripe",
+    badgeText: isSuddenDeathNow ? "⚡" : String(scores[scorer]),
   });
 
   if (onlineState.active && onlineState.isHost) {

@@ -661,6 +661,110 @@ function syncRulesPanelUI(gameId = selectedGameId) {
   updatePresetButtonsState(gameId);
 }
 
+const GAME_ORDER = ["billiards", "airhockey", "cuppong", "pingpong"];
+
+const HELP_CONTENT = {
+  billiards: {
+    title: "Billar 8 · Controles y Reglas",
+    pc: [
+      "<strong>← / →</strong>: Apuntar el taco (mantén <strong>Shift</strong> para giro rápido).",
+      "<strong>Mantener Espacio</strong>: Cargar potencia (de verde a rojo) y soltar para golpear.",
+      "<strong>↓ (Flecha Abajo)</strong>: Frenar / reducir potencia mientras cargas.",
+      "<strong>J</strong>: Activar/desactivar salto (si está habilitado en Reglas).",
+      "<strong>Enter</strong>: Modo Turbo (acelera giro, carga y movimiento).",
+      "<strong>1 · 2 · 3</strong>: Vista Tiro, Cenital 2D (H/V) y Libre 3D.",
+      "<strong>Esc</strong>: Pausar partida o volver al menú principal.",
+    ],
+    mobile: [
+      "<strong>◀ / ▶</strong>: Girar y apuntar el taco alrededor de la bola blanca.",
+      "<strong>Mantener 🎱 TIRO</strong>: Cargar potencia y soltar para golpear.",
+      "<strong>↓ Frenar / ✕</strong>: Bajar potencia o cancelar el tiro mientras cargas.",
+      "<strong>⚡ Turbo</strong>: Activa o desactiva la cámara rápida durante tu turno.",
+      "<strong>Modo AR</strong>: Apunta al suelo o mesa y toca la pantalla para colocar el billar.",
+    ],
+    rules: [
+      "<strong>Objetivo</strong>: Mete todas tus bolas (Lisas 1–7 o Rayadas 9–15) y por último la <strong>Bola 8</strong>.",
+      "<strong>Faltas</strong>: Meter la blanca o no tocar primero tu grupo cede el turno al rival.",
+    ],
+  },
+  airhockey: {
+    title: "Air Hockey · Controles y Reglas",
+    pc: [
+      "<strong>W A S D</strong>: Mover la maza del Jugador 1 (en Práctica/Bot/Online también sirven las <strong>Flechas</strong>).",
+      "<strong>↑ ↓ ← →</strong>: Mover la maza del Jugador 2 en 1 vs 1 Local.",
+      "<strong>1 · 2 · 3</strong>: Vista Principal, Cenital 2D y Libre 3D.",
+      "<strong>Esc</strong>: Pausar partida o volver al menú principal.",
+    ],
+    mobile: [
+      "<strong>Arrastrar con el dedo</strong>: Mueve tu maza libremente dentro de tu mitad de campo.",
+      "<strong>1 vs 1 Local</strong>: Cada jugador arrastra en su mitad de la mesa (multi-touch).",
+      "<strong>Modo AR</strong>: Coloca la mesa sobre una superficie y juega con el dedo.",
+    ],
+    rules: [
+      "<strong>Objetivo</strong>: Marca goles en la portería rival. Gana quien alcance la meta (3, 5 o 7 goles).",
+      "<strong>Zona</strong>: Cada maza está limitada a su propio campo.",
+    ],
+  },
+  cuppong: {
+    title: "Cup Pong · Controles y Reglas",
+    pc: [
+      "<strong>← / →</strong>: Ajustar dirección horizontal (mantén <strong>Shift</strong> para giro rápido).",
+      "<strong>W / S</strong> o <strong>↑ / ↓</strong>: Subir o bajar el arco de lanzamiento.",
+      "<strong>Mantener Espacio</strong>: Cargar potencia y soltar para lanzar la pelota.",
+      "<strong>Enter</strong>: Modo Turbo.",
+      "<strong>1 · 2 · 3</strong>: Vista Principal, Cenital 2D y Libre 3D.",
+    ],
+    mobile: [
+      "<strong>◀ / ▶</strong>: Girar dirección horizontal.",
+      "<strong>▲ / ▼</strong>: Subir o bajar la elevación del arco.",
+      "<strong>Mantener 🎯 TIRO</strong>: Cargar potencia y soltar para lanzar.",
+      "<strong>↓ Frenar / ✕</strong>: Reducir potencia o cancelar el lanzamiento.",
+    ],
+    rules: [
+      "<strong>Objetivo</strong>: Elimina los 6 vasos del rival. Si aciertas, vuelves a tirar.",
+      "<strong>Reglas extra</strong>: Configura bote doble, re-rack en 3 vasos y racha (Heating Up) en ⚙ Reglas.",
+    ],
+  },
+  pingpong: {
+    title: "Ping-Pong · Controles y Reglas",
+    pc: [
+      "<strong>Espacio</strong>: Sacar cuando sea tu turno de saque.",
+      "<strong>W A S D</strong> o <strong>↑ ↓ ← →</strong>: Mover la pala en <strong>X</strong> (izq/der) y <strong>Y</strong> (altura). En 1 vs 1 Local: WASD para J1 y Flechas para J2.",
+      "<strong>1 · 2 · 3</strong>: Vista Principal, Cenital 2D y Libre 3D.",
+      "<strong>Esc</strong>: Pausar partida o volver al menú principal.",
+    ],
+    mobile: [
+      "<strong>Tocar pantalla</strong>: Sacar cuando el anillo indicador esté activo.",
+      "<strong>Arrastrar con el dedo</strong>: Mover la pala lateralmente y en altura (profundidad Z asistida).",
+      "<strong>1 vs 1 Local</strong>: Parte inferior controla J1; parte superior controla J2.",
+    ],
+    rules: [
+      "<strong>Objetivo</strong>: Primero en alcanzar la meta (3, 5 o 7 puntos) con saque alterno.",
+      "<strong>Faltas</strong>: Punto para el rival si la pelota no pasa la red, sale fuera sin botar o da doble bote.",
+    ],
+  },
+};
+
+function updateHelpModal(gameId = selectedGameId) {
+  const cfg = HELP_CONTENT[gameId] || HELP_CONTENT.billiards;
+  const titleEl = document.getElementById("help-modal-title");
+  const bodyEl = document.getElementById("help-modal-body");
+  if (titleEl) titleEl.textContent = cfg.title;
+  if (!bodyEl) return;
+
+  const renderList = (items) =>
+    `<ul class="help-list">${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+
+  bodyEl.innerHTML = `
+    <h4 style="margin: 10px 0 6px; color: #0284c7;">En PC</h4>
+    ${renderList(cfg.pc)}
+    <h4 style="margin: 14px 0 6px; color: #0284c7;">En Móvil y Realidad Aumentada (AR)</h4>
+    ${renderList(cfg.mobile)}
+    <h4 style="margin: 14px 0 6px; color: #0284c7;">Reglas del juego</h4>
+    ${renderList(cfg.rules)}
+  `;
+}
+
 let rulesUiBound = false;
 
 function setupRulesUI() {
@@ -690,6 +794,24 @@ function setupRulesUI() {
   syncRulesPanelUI(selectedGameId);
 }
 
+function selectGameById(gameId) {
+  if (!GAMES[gameId]) return;
+  const gameBtns = document.querySelectorAll("#game-selector .game-btn");
+  const startSubtitle = document.getElementById("start-subtitle");
+
+  selectedGameId = gameId;
+  gameBtns.forEach((b) => b.classList.toggle("active", b.dataset.game === gameId));
+  syncRulesPanelUI(gameId);
+  updateHelpModal(gameId);
+
+  if (startSubtitle) {
+    startSubtitle.textContent = "Elige un juego y pulsa en cualquier modo para empezar";
+  }
+  if (currentGame?.id !== gameId) {
+    loadGame(gameId);
+  }
+}
+
 function setupControls() {
   // --- Selector de Juego ---
   const gameBtns = document.querySelectorAll("#game-selector .game-btn");
@@ -697,24 +819,21 @@ function setupControls() {
   gameBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const gameId = btn.dataset.game;
-      selectedGameId = gameId;
-      gameBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      syncRulesPanelUI(gameId);
-
       if (GAMES[gameId]) {
+        selectGameById(gameId);
+      } else {
+        selectedGameId = gameId;
+        gameBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        syncRulesPanelUI(gameId);
         if (startSubtitle) {
-          startSubtitle.textContent = "Elige un juego y pulsa en cualquier modo para empezar";
+          startSubtitle.textContent = `${btn.querySelector(".game-name")?.textContent || gameId} estará disponible en la siguiente fase. Selecciona Billar 8 para jugar.`;
         }
-        if (currentGame?.id !== gameId) {
-          loadGame(gameId);
-        }
-      } else if (startSubtitle) {
-        startSubtitle.textContent = `${btn.querySelector(".game-name")?.textContent || gameId} estará disponible en la siguiente fase. Selecciona Billar 8 para jugar.`;
       }
     });
   });
 
   setupRulesUI();
+  updateHelpModal(selectedGameId);
 
   // --- Controles táctiles ---
   const bindAimBtn = (id, dir) => {
@@ -804,6 +923,35 @@ function setupControls() {
   };
 
   window.addEventListener("keydown", (e) => {
+    if (isStartModalOpen()) {
+      const rulesOpen = !document.getElementById("rules-modal")?.classList.contains("hidden");
+      const onlineOpen = !document.getElementById("online-modal")?.classList.contains("hidden");
+      const helpOpen = !document.getElementById("help-modal")?.classList.contains("hidden");
+
+      if (!rulesOpen && !onlineOpen && !helpOpen) {
+        if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+          e.preventDefault();
+          const curIdx = Math.max(0, GAME_ORDER.indexOf(selectedGameId));
+          const dir = e.code === "ArrowRight" ? 1 : -1;
+          const nextId = GAME_ORDER[(curIdx + dir + GAME_ORDER.length) % GAME_ORDER.length];
+          selectGameById(nextId);
+          return;
+        }
+        if (e.code === "Enter") {
+          const activeEl = document.activeElement;
+          const isModeButton = activeEl && (activeEl.classList.contains("mode-btn") || activeEl.classList.contains("diff-btn"));
+          if (!isModeButton) {
+            e.preventDefault();
+            if (ensureSelectedGameReady()) {
+              disconnectOnline();
+              currentGame.restart("pvp");
+            }
+          }
+          return;
+        }
+      }
+    }
+
     if (e.code === "Escape") {
       togglePause();
       return;
@@ -877,6 +1025,7 @@ function setupControls() {
     document.getElementById("pocketed-panel").classList.toggle("hidden");
   });
   document.getElementById("btn-help").addEventListener("click", () => {
+    updateHelpModal(selectedGameId);
     document.getElementById("help-modal").classList.remove("hidden");
   });
   document.getElementById("btn-close-help").addEventListener("click", () => {

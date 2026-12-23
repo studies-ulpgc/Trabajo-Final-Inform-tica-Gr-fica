@@ -97,7 +97,14 @@ export const RULES_SCHEMA = {
           },
           {
             key: "englishSpin",
-            label: "Efecto / rebote lateral en la blanca (English Spin)",
+            label: "Efecto / rebote lateral en la blanca (teclas Q / E)",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "doubleTurnOnScratch",
+            label: "Doble turno para el rival si metes la blanca",
             type: "checkbox",
             defaultNormal: false,
             defaultHardcore: true,

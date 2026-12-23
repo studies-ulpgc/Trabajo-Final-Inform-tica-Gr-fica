@@ -11,8 +11,18 @@ export let isShooting = false;
 export let isCharging = false;
 export let power = 0;
 export let remotePower = 0;
+export let englishSpin = 0; // -1 (izquierda) .. 0 .. +1 (derecha)
+
 export function setRemotePower(val) {
   remotePower = val;
+}
+
+export function setEnglishSpin(val) {
+  englishSpin = THREE.MathUtils.clamp(val, -1, 1);
+}
+
+export function adjustEnglishSpin(delta) {
+  setEnglishSpin(englishSpin + delta);
 }
 
 let cueGroup;
@@ -256,11 +266,17 @@ export function releaseShot(customPower = null) {
         const body = cueBall.userData.physicsBody;
         body.activate();
         const impulseStrength = 0.55 + finalPower * 4.3;
-        const vx = Math.cos(aimAngle) * impulseStrength;
-        const vz = Math.sin(aimAngle) * impulseStrength;
+        const spinSquirt = englishSpin * 0.045;
+        const shotAngle = aimAngle + spinSquirt;
+        const vx = Math.cos(shotAngle) * impulseStrength;
+        const vz = Math.sin(shotAngle) * impulseStrength;
         body.applyCentralImpulse(new AmmoLib.btVector3(vx, 0, vz));
+        if (englishSpin !== 0) {
+          body.setAngularVelocity(new AmmoLib.btVector3(0, -englishSpin * 16 * (0.4 + finalPower), 0));
+        }
       }
 
+      englishSpin = 0;
       playCueHitSound(finalPower);
 
       cueMesh.position.x = -(BALL_RADIUS + 0.12);
