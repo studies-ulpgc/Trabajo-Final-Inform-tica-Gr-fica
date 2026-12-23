@@ -4,51 +4,103 @@ export const RULES_SCHEMA = {
     sections: [
       {
         id: "basic",
-        title: "Reglas Básicas",
+        title: "Básicas",
         rules: [
           {
-            key: "billarFreeBall",
+            key: "assignOnFirstPocket",
+            label: "Asignación de grupo al meter la primera bola",
+            type: "checkbox",
+            defaultNormal: true,
+            defaultHardcore: true,
+          },
+          {
+            key: "scratchFoul",
+            label: "Falta si cae la bola blanca",
+            type: "checkbox",
+            defaultNormal: true,
+            defaultHardcore: true,
+          },
+          {
+            key: "earlyEightLoss",
+            label: "Perder si metes la Bola 8 antes de tiempo",
+            type: "checkbox",
+            defaultNormal: true,
+            defaultHardcore: true,
+          },
+          {
+            key: "noHitEightFirst",
+            label: "Falta al tocar la Bola 8 primero",
+            type: "checkbox",
+            defaultNormal: true,
+            defaultHardcore: true,
+          },
+        ],
+      },
+      {
+        id: "fouls",
+        title: "Faltas de turno",
+        rules: [
+          {
+            key: "noHitOpponentFirst",
+            label: "Falta al no tocar primero bola de tu grupo",
+            type: "checkbox",
+            defaultNormal: true,
+            defaultHardcore: true,
+          },
+          {
+            key: "noHitAnyBall",
+            label: "Falta si no tocas ninguna bola",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "railAfterContact",
+            label: "Alguna bola debe tocar banda tras impacto",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "pocketOpponentFoul",
+            label: "Falta si metes una bola rival",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+        ],
+      },
+      {
+        id: "pro",
+        title: "Pro / Hardcore y Físicas",
+        rules: [
+          {
+            key: "callPocketEight",
+            label: "Tronera opuesta obligatoria para la Bola 8",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "ballInHandFree",
             label: "Bola en mano libre tras falta (clic en mesa)",
             type: "checkbox",
-            default: false,
+            defaultNormal: false,
+            defaultHardcore: true,
           },
           {
-            key: "billarJumpShot",
-            label: "Salto de bola (tecla J para Jump Shot)",
+            key: "jumpShot",
+            label: "Salto de bola (tecla J o inclinar taco W/S)",
             type: "checkbox",
-            default: false,
+            defaultNormal: false,
+            defaultHardcore: true,
           },
-        ],
-      },
-      {
-        id: "hardcore",
-        title: "Reglas Hardcore / Pro",
-        rules: [
           {
-            key: "billarCallEightPocket",
-            label: "Tronera obligatoria para la Bola 8 (opuesta a la última metida)",
+            key: "englishSpin",
+            label: "Efecto / rebote lateral en la blanca (English Spin)",
             type: "checkbox",
-            default: false,
-          },
-        ],
-      },
-    ],
-  },
-
-  airhockey: {
-    label: "Air Hockey",
-    sections: [
-      {
-        id: "basic",
-        title: "Reglas Básicas",
-        rules: [
-          {
-            key: "winScore",
-            label: "Puntos para ganar",
-            type: "points",
-            options: [3, 5, 7],
-            default: 5,
-            hardcoreValue: 7,
+            defaultNormal: false,
+            defaultHardcore: true,
           },
         ],
       },
@@ -59,32 +111,82 @@ export const RULES_SCHEMA = {
     label: "Cup Pong",
     sections: [
       {
-        id: "basic",
-        title: "Reglas Básicas",
+        id: "classic",
+        title: "Clásicas",
         rules: [
           {
-            key: "cupAutoRerack",
+            key: "autoRerack",
             label: "Re-rack automático al quedar 3 vasos",
             type: "checkbox",
-            default: false,
-          },
-          {
-            key: "cupBounceDouble",
-            label: "Tiro con bote vale doble (elimina 2 vasos)",
-            type: "checkbox",
-            default: false,
+            defaultNormal: true,
+            defaultHardcore: true,
           },
         ],
       },
       {
         id: "hardcore",
-        title: "Reglas Hardcore / Pro",
+        title: "Hardcore",
         rules: [
           {
-            key: "cupHeatingUp",
+            key: "bounceDouble",
+            label: "Tiro con bote vale doble (elimina 2 vasos)",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "heatingUp",
             label: "Racha (Heating Up: 2 seguidos / On Fire: 3)",
             type: "checkbox",
-            default: false,
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "noBackElbow",
+            label: "Sin codo atrás (zona de lanzamiento estricta)",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+        ],
+      },
+    ],
+  },
+
+  airhockey: {
+    label: "Air Hockey",
+    sections: [
+      {
+        id: "format",
+        title: "Formato",
+        rules: [
+          {
+            key: "targetScore",
+            label: "Goles para ganar",
+            type: "points",
+            options: [3, 5, 7],
+            defaultNormal: 5,
+            defaultHardcore: 7,
+          },
+        ],
+      },
+      {
+        id: "hardcore",
+        title: "Hardcore",
+        rules: [
+          {
+            key: "fastSpeed",
+            label: "Velocidad rápida de disco",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "suddenDeath",
+            label: "Muerte súbita en empate final",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
           },
         ],
       },
@@ -95,16 +197,36 @@ export const RULES_SCHEMA = {
     label: "Ping-Pong",
     sections: [
       {
-        id: "basic",
-        title: "Reglas Básicas",
+        id: "format",
+        title: "Formato",
         rules: [
           {
-            key: "winScore",
+            key: "targetScore",
             label: "Puntos para ganar",
             type: "points",
             options: [3, 5, 7],
-            default: 5,
-            hardcoreValue: 7,
+            defaultNormal: 5,
+            defaultHardcore: 7,
+          },
+        ],
+      },
+      {
+        id: "hardcore",
+        title: "Hardcore",
+        rules: [
+          {
+            key: "fastSpeed",
+            label: "Velocidad rápida de peloteo",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
+          },
+          {
+            key: "suddenDeath",
+            label: "Muerte súbita (punto de oro)",
+            type: "checkbox",
+            defaultNormal: false,
+            defaultHardcore: true,
           },
         ],
       },
@@ -117,7 +239,7 @@ export function createDefaultActiveRules() {
   Object.values(RULES_SCHEMA).forEach((gameCfg) => {
     gameCfg.sections.forEach((sec) => {
       sec.rules.forEach((rule) => {
-        defaults[rule.key] = rule.default;
+        defaults[rule.key] = rule.defaultNormal;
       });
     });
   });
@@ -130,11 +252,27 @@ export function applyPresetToGameRules(activeRules, gameId, preset) {
 
   gameCfg.sections.forEach((sec) => {
     sec.rules.forEach((rule) => {
-      if (rule.type === "checkbox") {
-        activeRules[rule.key] = preset === "hardcore" ? true : !!rule.default;
-      } else if (rule.type === "points") {
-        activeRules[rule.key] = preset === "hardcore" ? (rule.hardcoreValue ?? 7) : rule.default;
-      }
+      activeRules[rule.key] = preset === "hardcore" ? rule.defaultHardcore : rule.defaultNormal;
     });
   });
+}
+
+export function detectPresetForGame(activeRules, gameId) {
+  const gameCfg = RULES_SCHEMA[gameId];
+  if (!gameCfg) return "normal";
+
+  let matchesNormal = true;
+  let matchesHardcore = true;
+
+  gameCfg.sections.forEach((sec) => {
+    sec.rules.forEach((rule) => {
+      const val = activeRules[rule.key];
+      if (val !== rule.defaultNormal) matchesNormal = false;
+      if (val !== rule.defaultHardcore) matchesHardcore = false;
+    });
+  });
+
+  if (matchesNormal) return "normal";
+  if (matchesHardcore) return "hardcore";
+  return "custom";
 }

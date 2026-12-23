@@ -25,6 +25,7 @@ import {
   RULES_SCHEMA,
   createDefaultActiveRules,
   applyPresetToGameRules,
+  detectPresetForGame,
 } from "./config/rulesConfig.js";
 
 const GAMES = {
@@ -523,27 +524,32 @@ function ensureSelectedGameReady() {
 
 function updatePresetButtonsState(gameId = selectedGameId) {
   const gameCfg = RULES_SCHEMA[gameId];
-  const normalBtn = document.getElementById("btn-rules-normal");
-  const hardcoreBtn = document.getElementById("btn-hardcore-mode");
   if (!gameCfg) return;
 
-  let isNormal = true;
-  let isHardcore = true;
+  const preset = detectPresetForGame(activeRules, gameId);
 
-  gameCfg.sections.forEach((sec) => {
-    sec.rules.forEach((rule) => {
-      if (rule.type === "checkbox") {
-        if (!!activeRules[rule.key] !== !!rule.default) isNormal = false;
-        if (!activeRules[rule.key]) isHardcore = false;
-      } else if (rule.type === "points") {
-        if (activeRules[rule.key] !== rule.default) isNormal = false;
-        if (activeRules[rule.key] !== (rule.hardcoreValue ?? 7)) isHardcore = false;
-      }
-    });
-  });
+  document.getElementById("btn-preset-normal")?.classList.toggle("active", preset === "normal");
+  document.getElementById("btn-preset-hardcore")?.classList.toggle("active", preset === "hardcore");
+  document.getElementById("btn-screen-normal")?.classList.toggle("active", preset === "normal");
+  document.getElementById("btn-screen-hardcore")?.classList.toggle("active", preset === "hardcore");
+  document.getElementById("rules-custom-dot")?.classList.toggle("hidden", preset !== "custom");
 
-  normalBtn?.classList.toggle("active", isNormal);
-  hardcoreBtn?.classList.toggle("active", isHardcore);
+  const titleEl = document.getElementById("rules-modal-title");
+  if (titleEl) titleEl.textContent = `Reglas · ${gameCfg.label}`;
+
+  const pillEl = document.getElementById("rules-modal-preset-pill");
+  if (pillEl) {
+    pillEl.className = "rules-preset-pill";
+    if (preset === "hardcore") {
+      pillEl.classList.add("hardcore");
+      pillEl.textContent = "Hardcore";
+    } else if (preset === "custom") {
+      pillEl.classList.add("custom");
+      pillEl.textContent = "Personalizado";
+    } else {
+      pillEl.textContent = "Normal";
+    }
+  }
 }
 
 function syncRulesPanelUI(gameId = selectedGameId) {
@@ -655,6 +661,35 @@ function syncRulesPanelUI(gameId = selectedGameId) {
   updatePresetButtonsState(gameId);
 }
 
+let rulesUiBound = false;
+
+function setupRulesUI() {
+  if (rulesUiBound) return;
+  const rulesModal = document.getElementById("rules-modal");
+  if (!rulesModal) return;
+  rulesUiBound = true;
+
+  const setPreset = (preset) => {
+    applyPresetToGameRules(activeRules, selectedGameId, preset);
+    syncRulesPanelUI(selectedGameId);
+  };
+
+  document.getElementById("btn-preset-normal")?.addEventListener("click", () => setPreset("normal"));
+  document.getElementById("btn-preset-hardcore")?.addEventListener("click", () => setPreset("hardcore"));
+  document.getElementById("btn-screen-normal")?.addEventListener("click", () => setPreset("normal"));
+  document.getElementById("btn-screen-hardcore")?.addEventListener("click", () => setPreset("hardcore"));
+
+  document.getElementById("btn-open-rules")?.addEventListener("click", () => {
+    syncRulesPanelUI(selectedGameId);
+    rulesModal.classList.remove("hidden");
+  });
+  document.getElementById("btn-rules-back")?.addEventListener("click", () => {
+    rulesModal.classList.add("hidden");
+  });
+
+  syncRulesPanelUI(selectedGameId);
+}
+
 function setupControls() {
   // --- Selector de Juego ---
   const gameBtns = document.querySelectorAll("#game-selector .game-btn");
@@ -679,25 +714,7 @@ function setupControls() {
     });
   });
 
-  // --- Panel de Reglas de partida (desplegable + Normal / Modo Hardcore) ---
-  const rulesBody = document.getElementById("rules-body");
-  const rulesArrow = document.getElementById("rules-toggle-arrow");
-  document.getElementById("btn-toggle-rules")?.addEventListener("click", () => {
-    const isHidden = rulesBody?.classList.toggle("hidden");
-    if (rulesArrow) rulesArrow.textContent = isHidden ? "▾" : "▴";
-  });
-
-  document.getElementById("btn-rules-normal")?.addEventListener("click", () => {
-    applyPresetToGameRules(activeRules, selectedGameId, "normal");
-    syncRulesPanelUI(selectedGameId);
-  });
-
-  document.getElementById("btn-hardcore-mode")?.addEventListener("click", () => {
-    applyPresetToGameRules(activeRules, selectedGameId, "hardcore");
-    syncRulesPanelUI(selectedGameId);
-  });
-
-  syncRulesPanelUI(selectedGameId);
+  setupRulesUI();
 
   // --- Controles táctiles ---
   const bindAimBtn = (id, dir) => {
@@ -845,6 +862,14 @@ function setupControls() {
   });
   document.getElementById("btn-cam-3").addEventListener("click", () => setCameraMode(3));
 
+  const hudBottom = document.getElementById("hud-bottom");
+  const btnToggleCamBar = document.getElementById("btn-toggle-cam-bar");
+  btnToggleCamBar?.addEventListener("click", () => {
+    const collapsed = hudBottom?.classList.toggle("collapsed");
+    btnToggleCamBar.textContent = collapsed ? "📷" : "👁️";
+    btnToggleCamBar.title = collapsed ? "Mostrar vistas" : "Ocultar vistas";
+  });
+
   document.getElementById("btn-ar-scale")?.addEventListener("click", cycleARScale);
   document.getElementById("btn-ar-place")?.addEventListener("click", enableARRelocate);
 
@@ -932,6 +957,15 @@ function setupControls() {
       if (onlineTitle) onlineTitle.textContent = "Sala creada";
       if (onlineStatus) onlineStatus.textContent = "Comparte este enlace. La partida empezará en cuanto entre tu rival:";
       if (onlineInput) onlineInput.value = shareUrl;
+      const qrCanvas = document.getElementById("online-qr-canvas");
+      const qrBox = document.getElementById("online-qr-box");
+      if (qrCanvas && window.QRCode?.toCanvas) {
+        window.QRCode.toCanvas(qrCanvas, shareUrl, { width: 156, margin: 1 }, (err) => {
+          if (qrBox) qrBox.classList.toggle("hidden", !!err);
+        });
+      } else if (qrBox) {
+        qrBox.classList.add("hidden");
+      }
     },
     onConnectingToHost: (code) => {
       document.getElementById("start-modal")?.classList.add("hidden");
@@ -1130,4 +1164,12 @@ function animate(timestamp, frame) {
   renderPipView();
 }
 
-init();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    setupRulesUI();
+    init();
+  });
+} else {
+  setupRulesUI();
+  init();
+}

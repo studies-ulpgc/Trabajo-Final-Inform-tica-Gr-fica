@@ -795,7 +795,7 @@ export const billiardsGame = {
 
         // Regla Hardcore: Tronera obligatoria opuesta para la Bola 8
         if (
-          rules.billarCallEightPocket &&
+          rules.callPocketEight &&
           result?.event === "win" &&
           lastPocketIdx !== null &&
           lastEightPocketIdx !== null &&
@@ -813,7 +813,7 @@ export const billiardsGame = {
         }
 
         if (result) {
-          if (rules.billarFreeBall && result.event === "foul" && gameState.mode !== "practice") {
+          if (rules.ballInHandFree && result.event === "foul" && gameState.mode !== "practice") {
             freeBallPending = true;
             updateHUD(`${result.message || result.reason} · Clic en mesa: bola en mano`);
           } else {
@@ -941,7 +941,7 @@ export const billiardsGame = {
     if (targetPocketRing) {
       const rules = ctx?.getActiveRules?.() || {};
       const onEight = gameState.mode !== "practice" && gameState.groups[gameState.turn] && getRemainingCount(gameState.turn) === 0;
-      if (rules.billarCallEightPocket && onEight && lastPocketIdx !== null && !gameState.gameOver) {
+      if (rules.callPocketEight && onEight && lastPocketIdx !== null && !gameState.gameOver) {
         const reqPocket = POCKETS[5 - lastPocketIdx];
         targetPocketRing.visible = true;
         targetPocketRing.position.set(reqPocket.x, 0.025, reqPocket.z);
@@ -968,7 +968,7 @@ export const billiardsGame = {
 
   onKeyDown(e) {
     const rules = ctx?.getActiveRules?.() || {};
-    if (e.code === "KeyJ" && rules.billarJumpShot && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {
+    if (e.code === "KeyJ" && rules.jumpShot && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {
       jumpShotArmed = !jumpShotArmed;
       updateHUD(jumpShotArmed ? "Salto (Jump Shot) activado ⤴" : `Turno: Jugador ${gameState.turn}`);
       return;

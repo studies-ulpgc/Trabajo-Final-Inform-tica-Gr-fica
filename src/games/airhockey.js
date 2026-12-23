@@ -21,7 +21,11 @@ const PADDLE_HEIGHT = 0.18;
 const MAX_PUCK_SPEED = 16.5;
 
 function getWinScore() {
-  return ctx?.getActiveRules?.().winScore || 5;
+  return ctx?.getActiveRules?.().targetScore || 5;
+}
+
+function getMaxPuckSpeed() {
+  return ctx?.getActiveRules?.().fastSpeed ? 21.0 : MAX_PUCK_SPEED;
 }
 
 const DIFF_SETTINGS = {
@@ -132,10 +136,9 @@ function resolvePointerPlayer(localX) {
 }
 
 function onPointerDown(e) {
+  if (e.pointerType === "mouse") return;
   if (!canUsePointer()) return;
   if (e.target !== ctx.renderer.domElement) return;
-  // En cámara Libre 3D (modo 3) con ratón, no robar el arrastre de OrbitControls salvo que sea táctil
-  if (e.pointerType === "mouse" && ctx.getCameraMode() === 3 && !ctx.getIsARSession()) return;
 
   const hit = screenToTableLocal(e.clientX, e.clientY);
   if (!hit) return;
@@ -146,28 +149,10 @@ function onPointerDown(e) {
 }
 
 function onPointerMove(e) {
+  if (e.pointerType === "mouse") return;
   if (!canUsePointer()) return;
   const hit = screenToTableLocal(e.clientX, e.clientY);
   if (!hit) return;
-
-  if (e.pointerType === "mouse") {
-    if (ctx.getCameraMode() === 3 && !ctx.getIsARSession()) return;
-    const player =
-      onlineState.active
-        ? onlineState.playerNum
-        : mode === "pvp"
-          ? (hit.x <= 0 ? 1 : 2)
-          : 1;
-    const clamped = clampPaddlePos(player, hit.x, hit.z);
-    if (player === 1) {
-      p1Pos.x = clamped.x;
-      p1Pos.z = clamped.z;
-    } else if (player === 2) {
-      p2Pos.x = clamped.x;
-      p2Pos.z = clamped.z;
-    }
-    return;
-  }
 
   // Táctil: seguir por pointerId
   const entry = activePointers.get(e.pointerId);
@@ -509,10 +494,11 @@ function resolvePaddlePuckCollision(paddlePos, paddleVel) {
     let newVz = curVel.z() + impulse * nz;
 
     // Limitar velocidad máxima
+    const maxSpd = getMaxPuckSpeed();
     const speed = Math.hypot(newVx, newVz);
-    if (speed > MAX_PUCK_SPEED) {
-      newVx = (newVx / speed) * MAX_PUCK_SPEED;
-      newVz = (newVz / speed) * MAX_PUCK_SPEED;
+    if (speed > maxSpd) {
+      newVx = (newVx / speed) * maxSpd;
+      newVz = (newVz / speed) * maxSpd;
     }
 
     body.setLinearVelocity(new AmmoLib.btVector3(newVx, 0, newVz));

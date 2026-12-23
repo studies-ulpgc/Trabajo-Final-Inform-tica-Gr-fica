@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./styles.css" />
     <script src="https://cdn.jsdelivr.net/gh/kripken/ammo.js@HEAD/builds/ammo.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   </head>
   <body>
     <div id="start-modal" class="modal-overlay wii-intro-overlay">
@@ -34,19 +35,14 @@
           </button>
         </div>
 
-        <div class="rules-panel-wrapper">
-          <button id="btn-toggle-rules" class="rules-toggle-btn" type="button">
-            <span>⚙️ Reglas de partida</span>
-            <span id="rules-toggle-arrow">▾</span>
-          </button>
-
-          <div id="rules-body" class="rules-body hidden">
-            <div class="rules-presets-row">
-              <button id="btn-rules-normal" class="preset-btn active" type="button">Normal</button>
-              <button id="btn-hardcore-mode" class="hardcore-btn" type="button">🔥 Modo Hardcore</button>
-            </div>
-            <div id="rules-sections-container" class="rules-sections-container"></div>
+        <div class="menu-rules-bar">
+          <div class="preset-segmented" role="group" aria-label="Preset de reglas">
+            <button id="btn-preset-normal" class="preset-seg-btn active" type="button">Normal</button>
+            <button id="btn-preset-hardcore" class="preset-seg-btn hardcore" type="button">🔥 Hardcore</button>
           </div>
+          <button id="btn-open-rules" class="rules-open-btn" type="button">
+            ⚙ Reglas <span id="rules-custom-dot" class="rules-custom-dot hidden" title="Personalizado">•</span>
+          </button>
         </div>
 
         <div class="mode-grid">
@@ -77,6 +73,25 @@
       </div>
     </div>
 
+    <!-- Pantalla completa de Reglas / Opciones de juego -->
+    <div id="rules-modal" class="rules-fullscreen-modal hidden">
+      <div class="rules-screen">
+        <div class="rules-topbar">
+          <button id="btn-rules-back" class="rules-back-btn" type="button">← Volver</button>
+          <div class="rules-title-group">
+            <h2 id="rules-modal-title">Reglas · Billar 8</h2>
+            <span id="rules-modal-preset-pill" class="rules-preset-pill">Normal</span>
+          </div>
+          <div class="rules-topbar-presets">
+            <button id="btn-screen-normal" class="preset-btn active" type="button">Normal</button>
+            <button id="btn-screen-hardcore" class="hardcore-btn" type="button">🔥 Hardcore</button>
+          </div>
+        </div>
+
+        <div id="rules-sections-container" class="rules-sections-grid"></div>
+      </div>
+    </div>
+
     <!-- AHORA FUERA DE #start-modal -->
     <div id="online-modal" class="modal-overlay hidden">
       <div class="modal-card wii-card">
@@ -85,6 +100,9 @@
         <p id="online-modal-status" class="start-subtitle">Creando sala...</p>
 
         <div id="online-share-box" class="online-share-box hidden">
+          <div id="online-qr-box" class="online-qr-box">
+            <canvas id="online-qr-canvas"></canvas>
+          </div>
           <input id="online-link-input" type="text" readonly />
           <div class="online-btn-row">
             <button id="btn-copy-link" class="primary-btn">📋 Copiar enlace</button>
@@ -229,6 +247,7 @@
     </div>
 
     <div id="hud-bottom">
+      <button id="btn-toggle-cam-bar" class="cam-toggle-btn" type="button" title="Ocultar/mostrar vistas">👁️</button>
       <div class="cam-controls">
         <button id="btn-cam-1" class="active">1 · Vista Tiro</button>
         <button id="btn-cam-2">2 · Cenital</button>

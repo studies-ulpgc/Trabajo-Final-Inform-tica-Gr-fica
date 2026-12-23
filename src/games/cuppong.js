@@ -95,7 +95,7 @@ function clampYawForPlayer(yaw, player = turn) {
   let diff = (yaw - base) % (Math.PI * 2);
   if (diff > Math.PI) diff -= Math.PI * 2;
   if (diff < -Math.PI) diff += Math.PI * 2;
-  const maxOffset = Math.PI * 0.42;
+  const maxOffset = ctx?.getActiveRules?.().noBackElbow ? Math.PI * 0.28 : Math.PI * 0.42;
   return base + THREE.MathUtils.clamp(diff, -maxOffset, maxOffset);
 }
 
@@ -628,10 +628,10 @@ function finishTurn() {
   let bonusRemoved = 0;
   if (scoredThisTurn && mode !== "practice") {
     streak[turn] = (streak[turn] || 0) + 1;
-    if (rules.cupBounceDouble && bouncedOnTableThisTurn) {
+    if (rules.bounceDouble && bouncedOnTableThisTurn) {
       bonusRemoved += 1;
     }
-    if (rules.cupHeatingUp && streak[turn] >= 3) {
+    if (rules.heatingUp && streak[turn] >= 3) {
       bonusRemoved += 1;
     }
     if (bonusRemoved > 0) {
@@ -708,7 +708,7 @@ function finishTurn() {
       ctx.playVictoryAnimation(result, TABLE_WIDTH, TABLE_DEPTH);
     }
   } else if (scoredThisTurn) {
-    if (rules.cupAutoRerack && remTarget === 3 && !reracked[targetOwner]) {
+    if (rules.autoRerack && remTarget === 3 && !reracked[targetOwner]) {
       reracked[targetOwner] = true;
       rerackThreeCups(targetOwner);
     }
@@ -717,12 +717,12 @@ function finishTurn() {
     const pName = isBot ? "BOT IA" : `JUGADOR ${turn}`;
     let title = `¡${pName} ACIERTA!`;
     let sub = `Quedan ${remTarget} vasos · Tira otra vez`;
-    if (rules.cupBounceDouble && bouncedOnTableThisTurn) {
+    if (rules.bounceDouble && bouncedOnTableThisTurn) {
       title = `¡TIRO CON BOTE x2!`;
-    } else if (rules.cupHeatingUp && streak[turn] >= 3) {
+    } else if (rules.heatingUp && streak[turn] >= 3) {
       title = `🔥🔥 ¡${pName} ON FIRE!`;
       sub = `Racha x${streak[turn]} (+1 vaso extra) · Quedan ${remTarget}`;
-    } else if (rules.cupHeatingUp && streak[turn] === 2) {
+    } else if (rules.heatingUp && streak[turn] === 2) {
       title = `🔥 ¡${pName} HEATING UP!`;
     }
     announcement = {

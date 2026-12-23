@@ -18,7 +18,7 @@ const PADDLE_RADIUS = 0.36;
 const GRAVITY = 9.8;
 
 function getWinScore() {
-  return ctx?.getActiveRules?.().winScore || 5;
+  return ctx?.getActiveRules?.().targetScore || 5;
 }
 
 const DIFF_SETTINGS = {
@@ -125,11 +125,11 @@ function canUsePointer() {
 }
 
 function onPointerDown(e) {
+  if (e.pointerType === "mouse") return;
   if (!canUsePointer()) return;
   if (e.target !== ctx.renderer.domElement) return;
-  if (e.pointerType === "mouse" && ctx.getCameraMode() === 3 && !ctx.getIsARSession()) return;
 
-  // Tocar/clicar saca si está esperando saque
+  // Tocar saca si está esperando saque
   if (waitingForServe) {
     const canServe =
       !onlineState.active
@@ -152,21 +152,8 @@ function onPointerDown(e) {
 }
 
 function onPointerMove(e) {
+  if (e.pointerType === "mouse") return;
   if (!canUsePointer()) return;
-  if (e.pointerType === "mouse") {
-    if (ctx.getCameraMode() === 3 && !ctx.getIsARSession()) return;
-    const player = onlineState.active ? onlineState.playerNum : 1;
-    const mapped = mapPointerToXY(e.clientX, e.clientY, player);
-    if (!mapped) return;
-    if (player === 1) {
-      p1Pos.x = mapped.x;
-      p1Pos.y = mapped.y;
-    } else {
-      p2Pos.x = mapped.x;
-      p2Pos.y = mapped.y;
-    }
-    return;
-  }
 
   const entry = activePointers.get(e.pointerId);
   if (entry) {
@@ -450,9 +437,10 @@ function checkPaddleHit(player, paddlePos, paddleVel) {
     bouncesOnP2 = 0;
 
     const dirZ = player === 1 ? -1 : 1;
-    const speedBase = mode === "bot" && player === 2
+    const fastMult = ctx?.getActiveRules?.().fastSpeed ? 1.18 : 1.0;
+    const speedBase = (mode === "bot" && player === 2
       ? (DIFF_SETTINGS[botDifficulty]?.returnSpeed || 7.6)
-      : 8.1;
+      : 8.1) * fastMult;
 
     // La altura Y de la pala regula el arco: más abajo -> arco más alto; más arriba -> golpe más tenso
     const heightRatio = THREE.MathUtils.clamp((paddlePos.y - 0.26) / 1.25, 0, 1);
