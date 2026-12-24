@@ -328,9 +328,9 @@ function buildAirHockeyTable(parent) {
   );
   tableGroup.add(surfMesh);
 
-  // 2. Bandas elásticas y marco
-  const railH = 0.28;
-  const railThick = 0.26;
+  // 2. Bandas elásticas y marco más altos para contener el disco
+  const railH = 0.65;
+  const railThick = 0.30;
   const railMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.2 });
   const neonBlueMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.35 });
   const neonRedMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.35 });
@@ -374,16 +374,16 @@ function buildAirHockeyTable(parent) {
   g2.position.set(TABLE_WIDTH / 2 + 0.16, 0.01, 0);
   tableGroup.add(g1, g2);
 
-  // Techo invisible para que el disco nunca salte fuera
+  // Techo invisible más alto para que el disco nunca salte fuera
   const ceilingMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(TABLE_WIDTH + 2, 0.2, TABLE_DEPTH + 2),
+    new THREE.BoxGeometry(TABLE_WIDTH + 2, 0.25, TABLE_DEPTH + 2),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   createRigidBody(
     ceilingMesh,
-    new AmmoLib.btBoxShape(new AmmoLib.btVector3((TABLE_WIDTH + 2) / 2, 0.1, (TABLE_DEPTH + 2) / 2)),
+    new AmmoLib.btBoxShape(new AmmoLib.btVector3((TABLE_WIDTH + 2) / 2, 0.125, (TABLE_DEPTH + 2) / 2)),
     0,
-    new THREE.Vector3(0, 0.42, 0),
+    new THREE.Vector3(0, 0.56, 0),
     null,
     { restitution: 0.1 }
   );
@@ -606,7 +606,11 @@ function updateBotAI(dt) {
 }
 
 function updateKeyboardPaddles(dt) {
-  const speed = 8.5;
+  const turboActive =
+    !!ctx.keysPressed["Enter"] ||
+    !!ctx.keysPressed["ShiftLeft"] ||
+    !!ctx.keysPressed["ShiftRight"];
+  const speed = turboActive ? 13.5 : 8.5;
 
   // J1 (o jugador local en Práctica / Bot / Online Host)
   const canControlP1 = !onlineState.active || onlineState.playerNum === 1;
@@ -660,6 +664,20 @@ function updateKeyboardPaddles(dt) {
       p2Pos.x = next.x;
       p2Pos.z = next.z;
     }
+  }
+}
+
+function checkOutOfBounds() {
+  if (!puckMesh) return;
+  const limitX = TABLE_WIDTH / 2 + 0.65;
+  const limitZ = TABLE_DEPTH / 2 + 0.35;
+  if (
+    Math.abs(puckMesh.position.x) > limitX ||
+    Math.abs(puckMesh.position.z) > limitZ ||
+    puckMesh.position.y < -0.2 ||
+    puckMesh.position.y > 0.85
+  ) {
+    resetPuck(0);
   }
 }
 
@@ -989,6 +1007,7 @@ export const airHockeyGame = {
         }
 
         checkGoals();
+        checkOutOfBounds();
 
         if (onlineState.active && onlineState.isHost && onlineState.connected && puckMesh) {
           const now = performance.now();

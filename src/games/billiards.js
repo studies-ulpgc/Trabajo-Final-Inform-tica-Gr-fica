@@ -16,6 +16,7 @@ import {
 import { spawnBalls, balls, cueBall, BALL_RADIUS } from "../balls.js";
 import {
   initCue,
+  destroyCue,
   updateCue,
   aimAngle,
   setAimAngle,
@@ -653,7 +654,12 @@ export const billiardsGame = {
     if (!canUseTurbo()) {
       ctx.setTouchTurboActive(false);
     }
-    const localTurbo = canUseTurbo() && (!!ctx.keysPressed["Enter"] || ctx.getTouchTurboActive());
+    const localTurbo =
+      canUseTurbo() &&
+      (!!ctx.keysPressed["Enter"] ||
+        !!ctx.keysPressed["ShiftLeft"] ||
+        !!ctx.keysPressed["ShiftRight"] ||
+        ctx.getTouchTurboActive());
     const isTurbo = onlineState.active
       ? (gameState.turn === onlineState.playerNum ? localTurbo : onlineState.remoteTurbo)
       : localTurbo;
@@ -738,6 +744,25 @@ export const billiardsGame = {
               registerRailContact();
               break;
             }
+          }
+        }
+        // Aplicar rebote lateral por efecto (englishSpin) cuando la blanca toca banda
+        if (cueBall && !cueBall.userData.ballInfo.pocketed && cueBall.userData.englishSpin) {
+          const spin = cueBall.userData.englishSpin;
+          const limitX = TABLE_WIDTH / 2 - BALL_RADIUS - 0.19;
+          const limitZ = TABLE_DEPTH / 2 - BALL_RADIUS - 0.19;
+          if (Math.abs(cueBall.position.z) >= limitZ || Math.abs(cueBall.position.x) >= limitX) {
+            const body = cueBall.userData.physicsBody;
+            if (body) {
+              const v = body.getLinearVelocity();
+              const kick = spin * 1.15;
+              if (Math.abs(cueBall.position.z) >= limitZ) {
+                body.setLinearVelocity(new AmmoLib.btVector3(v.x() + kick, v.y(), v.z()));
+              } else {
+                body.setLinearVelocity(new AmmoLib.btVector3(v.x(), v.y(), v.z() + kick));
+              }
+            }
+            cueBall.userData.englishSpin = 0;
           }
         }
         checkPockets();
@@ -1242,6 +1267,7 @@ export const billiardsGame = {
   },
 
   destroy() {
+    destroyCue();
     if (freeBallListenerBound && ctx?.renderer) {
       ctx.renderer.domElement.removeEventListener("pointerdown", onTablePointerDownForFreeBall);
       freeBallListenerBound = false;

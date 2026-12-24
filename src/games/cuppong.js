@@ -406,7 +406,8 @@ function updatePredictiveArc() {
   }
 
   for (let i = 0; i < ARC_POINTS; i++) {
-    const t = (i + 1) * 0.065;
+    // Mostrar solo la mitad del recorrido y difuminar suavemente hasta opacity 0
+    const t = (i + 1) * 0.036;
     const x = origin.x + vx * t;
     const y = origin.y + vy * t - 0.5 * GRAVITY * t * t;
     const z = origin.z + vz * t;
@@ -419,6 +420,7 @@ function updatePredictiveArc() {
     dot.visible = true;
     dot.position.set(x, y, z);
     dot.material.color.copy(color);
+    dot.material.opacity = Math.max(0, (1 - i / (ARC_POINTS - 1)) * 0.9);
   }
 }
 
@@ -1037,8 +1039,13 @@ export const cupPongGame = {
     if (!canUseTurbo()) {
       ctx.setTouchTurboActive(false);
     }
-    const localTurbo = canUseTurbo() && (!!ctx.keysPressed["Enter"] || ctx.getTouchTurboActive());
-    const dt = localTurbo ? rawDt * 2.2 : rawDt;
+    const localTurbo =
+      canUseTurbo() &&
+      (!!ctx.keysPressed["Enter"] ||
+        !!ctx.keysPressed["ShiftLeft"] ||
+        !!ctx.keysPressed["ShiftRight"] ||
+        ctx.getTouchTurboActive());
+    const dt = localTurbo ? rawDt * 2.4 : rawDt;
 
     // Animar suavemente los discos de agua
     const tNow = performance.now() * 0.004;
@@ -1105,11 +1112,15 @@ export const cupPongGame = {
       }
     }
 
-    // Simulación física cuando la pelota está en vuelo
+    // Simulación física cuando la pelota está en vuelo (acelerada en modo Turbo)
     if (isBallInFlight && ballMesh) {
-      flightTime += rawDt;
-      updatePhysics(rawDt);
-      checkLiquidTriggers();
+      const simSteps = localTurbo ? 3 : 1;
+      for (let s = 0; s < simSteps; s++) {
+        flightTime += rawDt;
+        updatePhysics(rawDt);
+        checkLiquidTriggers();
+        if (splashTriggeredThisTurn) break;
+      }
 
       const body = ballMesh.userData.physicsBody;
       const vel = body ? body.getLinearVelocity() : null;

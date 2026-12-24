@@ -105,13 +105,13 @@ function getAssistedZ(player, currentZ) {
   const vel = body ? body.getLinearVelocity() : null;
   const vz = vel ? vel.z() : 0;
 
-  if (player === 1 && ballMesh.position.z > 0 && vz > 0) {
-    return THREE.MathUtils.clamp(ballMesh.position.z + 0.16, 0.55, TABLE_DEPTH / 2 + 0.85);
+  let targetZ = readyZ;
+  if (player === 1 && ballMesh.position.z > 0.6 && vz > 0) {
+    targetZ = THREE.MathUtils.clamp(ballMesh.position.z + 0.16, TABLE_DEPTH / 2 - 0.75, TABLE_DEPTH / 2 + 0.85);
+  } else if (player === 2 && ballMesh.position.z < -0.6 && vz < 0) {
+    targetZ = THREE.MathUtils.clamp(ballMesh.position.z - 0.16, -(TABLE_DEPTH / 2 + 0.85), -(TABLE_DEPTH / 2 - 0.75));
   }
-  if (player === 2 && ballMesh.position.z < 0 && vz < 0) {
-    return THREE.MathUtils.clamp(ballMesh.position.z - 0.16, -(TABLE_DEPTH / 2 + 0.85), -0.55);
-  }
-  return THREE.MathUtils.lerp(currentZ, readyZ, 0.12);
+  return THREE.MathUtils.lerp(currentZ, targetZ, 0.18);
 }
 
 function mapPointerToXY(clientX, clientY, player, customNdcX = null, customNdcY = null, rotated180 = false) {
@@ -514,7 +514,11 @@ function checkPaddleHit(player, paddlePos, paddleVel) {
 }
 
 function updateKeyboardPaddles(dt) {
-  const speed = 5.4;
+  const turboActive =
+    !!ctx.keysPressed["Enter"] ||
+    !!ctx.keysPressed["ShiftLeft"] ||
+    !!ctx.keysPressed["ShiftRight"];
+  const speed = turboActive ? 8.8 : 5.4;
 
   const canP1 = !onlineState.active || onlineState.playerNum === 1;
   if (canP1) {
@@ -852,6 +856,7 @@ export const pingPongGame = {
 
     p1Pos.set(0, 0.72, TABLE_DEPTH / 2 + 0.25);
     p2Pos.set(0, 0.72, -(TABLE_DEPTH / 2 + 0.25));
+    activePointers.clear();
     setupServe(1);
     resetSplitState();
     updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" });

@@ -39,6 +39,13 @@ const colorYellow = new THREE.Color(0xeab308);
 const colorRed = new THREE.Color(0xef4444);
 
 export function initCue(scene) {
+  isCharging = false;
+  isShooting = false;
+  power = 0;
+  remotePower = 0;
+  englishSpin = 0;
+  dashMeshes.length = 0;
+
   cueGroup = new THREE.Group();
 
   const cueLength = 2.8;
@@ -84,6 +91,19 @@ export function initCue(scene) {
     dashMeshes.push(dash);
   }
   scene.add(aimGroup);
+}
+
+export function destroyCue() {
+  isCharging = false;
+  isShooting = false;
+  power = 0;
+  remotePower = 0;
+  englishSpin = 0;
+  dashMeshes.length = 0;
+  cueGroup = null;
+  cueMesh = null;
+  aimGroup = null;
+  dashMat = null;
 }
 
 export function setAimAngle(angle) {
@@ -272,7 +292,10 @@ export function releaseShot(customPower = null) {
         const vz = Math.sin(shotAngle) * impulseStrength;
         body.applyCentralImpulse(new AmmoLib.btVector3(vx, 0, vz));
         if (englishSpin !== 0) {
-          body.setAngularVelocity(new AmmoLib.btVector3(0, -englishSpin * 16 * (0.4 + finalPower), 0));
+          body.setAngularVelocity(new AmmoLib.btVector3(0, -englishSpin * 18 * (0.4 + finalPower), 0));
+          cueBall.userData.englishSpin = englishSpin;
+        } else {
+          cueBall.userData.englishSpin = 0;
         }
       }
 
