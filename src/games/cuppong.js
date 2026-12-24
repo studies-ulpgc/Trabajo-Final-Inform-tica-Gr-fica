@@ -170,8 +170,8 @@ function buildCupPongTable(parent) {
 
   const topMat = new THREE.MeshStandardMaterial({
     map: createCupPongTexture(),
-    roughness: 0.35,
-    metalness: 0.05,
+    roughness: 0.8,
+    metalness: 0,
   });
   const topGeo = new THREE.BoxGeometry(TABLE_WIDTH, 0.3, TABLE_DEPTH);
   const topMesh = new THREE.Mesh(topGeo, topMat);
@@ -656,7 +656,7 @@ function finishTurn() {
         ctx.showWiiAnnouncement({
           title: "¡MESA LIMPIA!",
           sub: `Racha total: ${practiceScore} vasos`,
-          type: "solid",
+          type: "p1",
           badgeText: "★",
         });
         spawnAllCups();
@@ -664,7 +664,7 @@ function finishTurn() {
         ctx.showWiiAnnouncement({
           title: "¡VASO DENTRO!",
           sub: `Quedan ${rem} vasos`,
-          type: "solid",
+          type: "p1",
           badgeText: "✓",
         });
       }
@@ -730,7 +730,7 @@ function finishTurn() {
     announcement = {
       title,
       sub,
-      type: turn === 1 ? "solid" : "stripe",
+      type: turn === 1 ? "p1" : "p2",
       badgeText: String(6 - remTarget),
     };
     banner = `${isBot ? "Bot" : `Jugador ${turn}`} acierta · ¡Tira otra vez!`;

@@ -5,8 +5,10 @@ export const camP2 = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
 const pipCamSplit = new THREE.PerspectiveCamera(45, 16 / 10, 0.01, 100);
 
 export const splitState = {
-  camModeP1: 1, // 1: Principal, 2: Cenital, 3: Libre 3D
+  camModeP1: 1, // 1: Tiro, 2: Cenital, 3: Libre 3D
   camModeP2: 1,
+  cenitalRotP1: false,
+  cenitalRotP2: false,
   pipP1: false,
   pipP2: false,
   unified: false,
@@ -14,15 +16,11 @@ export const splitState = {
 
 let bound = false;
 
-const MODE_LABELS = {
-  1: "Vista Tiro",
-  2: "Cenital",
-  3: "Libre 3D",
-};
-
 export function resetSplitState() {
   splitState.camModeP1 = 1;
   splitState.camModeP2 = 1;
+  splitState.cenitalRotP1 = false;
+  splitState.cenitalRotP2 = false;
   splitState.pipP1 = false;
   splitState.pipP2 = false;
   splitState.unified = false;
@@ -61,15 +59,30 @@ export function bindSplitUI(handlers) {
     if (btn) btn.textContent = collapsed ? "▲" : "▼";
   });
 
-  document.getElementById("btn-split-p1-cam")?.addEventListener("click", (e) => {
+  [1, 2, 3].forEach((m) => {
+    document.getElementById(`btn-split-p1-cam-${m}`)?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      splitState.camModeP1 = m;
+      cb.onChange?.();
+    });
+    document.getElementById(`btn-split-p2-cam-${m}`)?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      splitState.camModeP2 = m;
+      cb.onChange?.();
+    });
+  });
+
+  document.getElementById("btn-split-p1-hv")?.addEventListener("click", (e) => {
     e.stopPropagation();
-    splitState.camModeP1 = (splitState.camModeP1 % 3) + 1;
+    splitState.cenitalRotP1 = !splitState.cenitalRotP1;
+    splitState.camModeP1 = 2;
     cb.onChange?.();
   });
 
-  document.getElementById("btn-split-p2-cam")?.addEventListener("click", (e) => {
+  document.getElementById("btn-split-p2-hv")?.addEventListener("click", (e) => {
     e.stopPropagation();
-    splitState.camModeP2 = (splitState.camModeP2 % 3) + 1;
+    splitState.cenitalRotP2 = !splitState.cenitalRotP2;
+    splitState.camModeP2 = 2;
     cb.onChange?.();
   });
 
@@ -148,10 +161,12 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
       if (k1) k1.textContent = `J1 · ${keysP1}`;
       if (k2) k2.textContent = `J2 · ${keysP2}`;
 
-      const c1 = document.getElementById("btn-split-p1-cam");
-      const c2 = document.getElementById("btn-split-p2-cam");
-      if (c1) c1.textContent = MODE_LABELS[splitState.camModeP1] || "Vista Tiro";
-      if (c2) c2.textContent = MODE_LABELS[splitState.camModeP2] || "Vista Tiro";
+      [1, 2, 3].forEach((m) => {
+        document.getElementById(`btn-split-p1-cam-${m}`)?.classList.toggle("active", splitState.camModeP1 === m);
+        document.getElementById(`btn-split-p2-cam-${m}`)?.classList.toggle("active", splitState.camModeP2 === m);
+      });
+      document.getElementById("btn-split-p1-hv")?.classList.toggle("active", splitState.cenitalRotP1);
+      document.getElementById("btn-split-p2-hv")?.classList.toggle("active", splitState.cenitalRotP2);
 
       const p1Pip = document.getElementById("btn-split-p1-pip");
       const p2Pip = document.getElementById("btn-split-p2-pip");
@@ -189,14 +204,14 @@ export function hideSplitOverlay() {
   document.getElementById("btn-pause")?.classList.remove("hidden");
 }
 
-function renderSplitPip(renderer, scene, getPose, player, vpX, vpY, vpW, vpH, invertUp) {
-  const pipW = Math.max(96, Math.round(Math.min(vpW * 0.34, 175)));
+function renderSplitPip(renderer, scene, getPose, player, cenitalRot, vpX, vpY, vpW, vpH, invertUp) {
+  const pipW = Math.max(120, Math.round(Math.min(vpW * 0.36, 220)));
   const pipH = Math.round(pipW * 0.62);
   const margin = 12;
   const x = vpX + (player === 1 ? margin : vpW - pipW - margin);
   const y = vpY + vpH - pipH - margin;
 
-  const cenitalPose = getPose(player, 2);
+  const cenitalPose = getPose(player, 2, cenitalRot);
   pipCamSplit.aspect = pipW / pipH;
   pipCamSplit.updateProjectionMatrix();
   pipCamSplit.position.copy(cenitalPose.pos);
@@ -215,8 +230,8 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
   const h = window.innerHeight;
   const horiz = isHorizontalSplit(ctx);
 
-  const pose1 = getPose(1, splitState.camModeP1);
-  const pose2 = getPose(2, splitState.camModeP2);
+  const pose1 = getPose(1, splitState.camModeP1, splitState.cenitalRotP1);
+  const pose2 = getPose(2, splitState.camModeP2, splitState.cenitalRotP2);
 
   renderer.setScissorTest(true);
 
@@ -231,7 +246,7 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setScissor(0, 0, w, hh);
     renderer.render(scene, camP1);
     if (splitState.pipP1) {
-      renderSplitPip(renderer, scene, getPose, 1, 0, 0, w, hh, false);
+      renderSplitPip(renderer, scene, getPose, 1, splitState.cenitalRotP1, 0, 0, w, hh, false);
     }
 
     const topH = h - hh;
@@ -245,7 +260,7 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setScissor(0, hh, w, topH);
     renderer.render(scene, camP2);
     if (splitState.pipP2) {
-      renderSplitPip(renderer, scene, getPose, 2, 0, hh, w, topH, true);
+      renderSplitPip(renderer, scene, getPose, 2, splitState.cenitalRotP2, 0, hh, w, topH, true);
     }
   } else {
     const hw = Math.floor(w / 2);
@@ -258,7 +273,7 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setScissor(0, 0, hw, h);
     renderer.render(scene, camP1);
     if (splitState.pipP1) {
-      renderSplitPip(renderer, scene, getPose, 1, 0, 0, hw, h, false);
+      renderSplitPip(renderer, scene, getPose, 1, splitState.cenitalRotP1, 0, 0, hw, h, false);
     }
 
     const rightW = w - hw;
@@ -271,7 +286,7 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setScissor(hw, 0, rightW, h);
     renderer.render(scene, camP2);
     if (splitState.pipP2) {
-      renderSplitPip(renderer, scene, getPose, 2, hw, 0, rightW, h, false);
+      renderSplitPip(renderer, scene, getPose, 2, splitState.cenitalRotP2, hw, 0, rightW, h, false);
     }
   }
 

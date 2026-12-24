@@ -135,13 +135,15 @@ function isLocalPvp() {
   return mode === "pvp" && !onlineState.active;
 }
 
-function getSplitPose(player, camMode) {
+function getSplitPose(player, camMode, cenitalRot = false) {
   const sign = player === 2 ? -1 : 1;
   if (camMode === 2) {
     return {
       pos: new THREE.Vector3(0, 12.2, 0.15),
       target: new THREE.Vector3(0, 0, 0),
-      up: new THREE.Vector3(0, 0, player === 1 ? -1 : 1),
+      up: cenitalRot
+        ? new THREE.Vector3(player === 1 ? 1 : -1, 0, 0)
+        : new THREE.Vector3(0, 0, player === 1 ? -1 : 1),
     };
   }
   if (camMode === 3) {
@@ -282,8 +284,8 @@ function buildPingPongTable(parent) {
   // Superficie (Y = 0)
   const surfMat = new THREE.MeshStandardMaterial({
     map: createPingPongTexture(),
-    roughness: 0.35,
-    metalness: 0.05,
+    roughness: 0.8,
+    metalness: 0,
   });
   const surfGeo = new THREE.BoxGeometry(TABLE_WIDTH, 0.28, TABLE_DEPTH);
   const surfMesh = new THREE.Mesh(surfGeo, surfMat);
@@ -665,7 +667,7 @@ function awardPoint(scorer, reasonText) {
   ctx.showWiiAnnouncement({
     title: isSuddenDeathNow ? "⚡ ¡MUERTE SÚBITA!" : `PUNTO: ${scorerLabel}`,
     sub: isSuddenDeathNow ? "Punto de oro · El siguiente gana" : `${scores[1]} - ${scores[2]} · Saque J${server}`,
-    type: isSuddenDeathNow ? "foul" : scorer === 1 ? "solid" : "stripe",
+    type: isSuddenDeathNow ? "foul" : scorer === 1 ? "p1" : "p2",
     badgeText: isSuddenDeathNow ? "⚡" : String(scores[scorer]),
   });
 
@@ -1125,7 +1127,7 @@ export const pingPongGame = {
         ctx.showWiiAnnouncement({
           title: `PUNTO: JUGADOR ${msg.scorer}`,
           sub: `${scores[1]} - ${scores[2]} · Saque J${server}`,
-          type: msg.scorer === 1 ? "solid" : "stripe",
+          type: msg.scorer === 1 ? "p1" : "p2",
           badgeText: String(scores[msg.scorer]),
         });
       }

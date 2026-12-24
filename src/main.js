@@ -1248,10 +1248,10 @@ function renderPipView() {
   let pipW, pipH;
 
   if (isPortrait) {
-    pipW = isVerticalPip ? 86 : Math.round(Math.min(winW * 0.40, 154));
+    pipW = isVerticalPip ? 112 : Math.round(Math.min(winW * 0.48, 210));
     pipH = Math.round(pipW / aspect);
   } else {
-    pipW = isVerticalPip ? 145 : Math.round(Math.min(winW * 0.24, 260));
+    pipW = isVerticalPip ? 185 : Math.round(Math.min(winW * 0.30, 340));
     pipH = Math.round(pipW / aspect);
   }
 

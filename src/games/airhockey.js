@@ -134,13 +134,15 @@ function isLocalPvp() {
   return mode === "pvp" && !onlineState.active;
 }
 
-function getSplitPose(player, camMode) {
+function getSplitPose(player, camMode, cenitalRot = false) {
   const sign = player === 2 ? 1 : -1;
   if (camMode === 2) {
     return {
       pos: new THREE.Vector3(0, 12.2, 0.15),
       target: new THREE.Vector3(0, 0, 0),
-      up: new THREE.Vector3(player === 1 ? 1 : -1, 0, 0),
+      up: cenitalRot
+        ? new THREE.Vector3(0, 0, player === 1 ? -1 : 1)
+        : new THREE.Vector3(player === 1 ? 1 : -1, 0, 0),
     };
   }
   if (camMode === 3) {
@@ -312,8 +314,8 @@ function buildAirHockeyTable(parent) {
   // 1. Superficie de juego (Y = 0)
   const surfMat = new THREE.MeshStandardMaterial({
     map: createAirHockeyTexture(),
-    roughness: 0.15,
-    metalness: 0.05,
+    roughness: 0.8,
+    metalness: 0,
   });
   const surfGeo = new THREE.BoxGeometry(TABLE_WIDTH, 0.35, TABLE_DEPTH);
   const surfMesh = new THREE.Mesh(surfGeo, surfMat);
@@ -706,7 +708,7 @@ function checkGoals() {
     ctx.showWiiAnnouncement({
       title: "¡GOL!",
       sub: "Modo Práctica",
-      type: "solid",
+      type: "p1",
       badgeText: "★",
     });
     resetPuck(0);
@@ -761,7 +763,7 @@ function checkGoals() {
   ctx.showWiiAnnouncement({
     title: isSuddenDeath ? "⚡ ¡MUERTE SÚBITA!" : `¡GOL DE ${scorerLabel}!`,
     sub: isSuddenDeath ? "El próximo gol gana la partida" : `Marcador: ${scores[1]} - ${scores[2]}`,
-    type: isSuddenDeath ? "foul" : scorer === 1 ? "solid" : "stripe",
+    type: isSuddenDeath ? "foul" : scorer === 1 ? "p1" : "p2",
     badgeText: isSuddenDeath ? "⚡" : String(scores[scorer]),
   });
 
@@ -1139,7 +1141,7 @@ export const airHockeyGame = {
         ctx.showWiiAnnouncement({
           title: `¡GOL DE ${scorerLabel}!`,
           sub: `Marcador: ${scores[1]} - ${scores[2]}`,
-          type: msg.scorer === 1 ? "solid" : "stripe",
+          type: msg.scorer === 1 ? "p1" : "p2",
           badgeText: String(scores[msg.scorer]),
         });
       }

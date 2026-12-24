@@ -896,6 +896,16 @@ canvas {
   color: #111;
 }
 
+.wii-ann-badge.p1 {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.wii-ann-badge.p2 {
+  background: #e11d48;
+  color: #ffffff;
+}
+
 .wii-ann-badge.foul {
   background: #f59e0b;
   color: #fff;
