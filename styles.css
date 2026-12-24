@@ -1019,6 +1019,19 @@ canvas {
   padding: 7px 11px;
 }
 
+.jump-btn {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  border: 2px solid #cbd5e1;
+}
+
+.jump-btn.active {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  border-color: #0369a1;
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
 .touch-shoot-btn {
   width: 72px;
   height: 72px;
@@ -1178,6 +1191,7 @@ canvas {
 
 .online-qr-box canvas {
   display: block;
+  margin: 12px auto;
   border-radius: 6px;
 }
 

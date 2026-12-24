@@ -146,9 +146,22 @@ function createGameContext() {
   };
 }
 
+function resetPipMode() {
+  pipMode = 0;
+  const btn = document.getElementById("btn-pip-mode");
+  const rotBtn = document.getElementById("btn-pip-rot");
+  if (btn) {
+    btn.textContent = "PiP: Off";
+    btn.classList.remove("active");
+  }
+  rotBtn?.classList.add("hidden");
+  document.getElementById("pip-wrapper")?.classList.add("hidden");
+}
+
 function loadGame(gameId) {
   const gameModule = GAMES[gameId];
   if (!gameModule) return false;
+  resetPipMode();
   clearCurrentGame();
   currentGame = gameModule;
   currentGame.init(createGameContext());
@@ -248,6 +261,7 @@ function setupWebXR() {
     arPlaced = false;
     scene.background = null;
     controls.enabled = false;
+    document.getElementById("start-modal")?.classList.add("hidden");
 
     worldGroup.visible = false;
     worldGroup.scale.setScalar(AR_SCALES[currentScaleIdx].value);
@@ -503,6 +517,10 @@ function setCameraMode(mode) {
       MIDDLE: THREE.MOUSE.DOLLY,
       RIGHT: THREE.MOUSE.PAN,
     };
+    const twoFingerOnly = isTouchDevice && (currentGame?.id === "pingpong" || currentGame?.id === "airhockey");
+    controls.touches = twoFingerOnly
+      ? { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE }
+      : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     targetPos = new THREE.Vector3(0, 7.2, 8.8);
     lookAtPos = new THREE.Vector3(0, 0, 0);
   }
@@ -709,6 +727,7 @@ const HELP_CONTENT = {
     mobile: [
       "<strong>Arrastrar con el dedo</strong>: Mueve tu maza libremente dentro de tu mitad de campo.",
       "<strong>1 vs 1 Local</strong>: Cada jugador arrastra en su mitad de la mesa (multi-touch).",
+      "<strong>Vista Libre 3D</strong>: Usa <strong>2 dedos</strong> para rotar/zoom; <strong>1 dedo</strong> siempre mueve tu maza.",
       "<strong>Modo AR</strong>: Coloca la mesa sobre una superficie y juega con el dedo.",
     ],
     rules: [
@@ -740,14 +759,15 @@ const HELP_CONTENT = {
     title: "Ping-Pong · Controles y Reglas",
     pc: [
       "<strong>Espacio</strong>: Sacar cuando sea tu turno de saque.",
-      "<strong>W A S D</strong> o <strong>↑ ↓ ← →</strong>: Mover la pala en <strong>X</strong> (izq/der) y <strong>Y</strong> (altura). En 1 vs 1 Local: WASD para J1 y Flechas para J2.",
+      "<strong>A / D</strong> o <strong>← / →</strong>: Mover la pala lateralmente (en 1 vs 1 Local: A/D para J1 y ←/→ para J2).",
       "<strong>1 · 2 · 3</strong>: Vista Principal, Cenital 2D y Libre 3D.",
       "<strong>Esc</strong>: Pausar partida o volver al menú principal.",
     ],
     mobile: [
       "<strong>Tocar pantalla</strong>: Sacar cuando el anillo indicador esté activo.",
-      "<strong>Arrastrar con el dedo</strong>: Mover la pala lateralmente y en altura (profundidad Z asistida).",
-      "<strong>1 vs 1 Local</strong>: Parte inferior controla J1; parte superior controla J2.",
+      "<strong>Arrastrar con el dedo</strong>: Mover la pala lateralmente (profundidad Z asistida).",
+      "<strong>1 vs 1 Local</strong>: Mitad inferior controla J1; mitad superior controla J2.",
+      "<strong>Vista Libre 3D</strong>: Usa <strong>2 dedos</strong> para rotar/zoom; <strong>1 dedo</strong> siempre mueve tu pala.",
     ],
     rules: [
       "<strong>Objetivo</strong>: Primero en alcanzar la meta (3, 5 o 7 puntos) con saque alterno.",
@@ -922,6 +942,11 @@ function setupControls() {
     touchTurboActive = !touchTurboActive;
   });
 
+  document.getElementById("btn-touch-jump")?.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    currentGame?.onTouchJump?.();
+  });
+
   const startModal = document.getElementById("start-modal");
   if (startModal) {
     startModal.addEventListener("pointerdown", () => startIntroMusic(), { once: true });
@@ -1047,17 +1072,20 @@ function setupControls() {
 
   document.getElementById("btn-mode-practice")?.addEventListener("click", () => {
     if (!ensureSelectedGameReady()) return;
+    resetPipMode();
     disconnectOnline();
     currentGame.restart("practice");
   });
   document.getElementById("btn-mode-pvp")?.addEventListener("click", () => {
     if (!ensureSelectedGameReady()) return;
+    resetPipMode();
     disconnectOnline();
     currentGame.restart("pvp");
   });
   document.querySelectorAll(".diff-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!ensureSelectedGameReady()) return;
+      resetPipMode();
       disconnectOnline();
       currentGame.restart("bot", btn.dataset.diff);
     });
@@ -1123,8 +1151,9 @@ function setupControls() {
       const qrBox = document.getElementById("online-qr-box");
       const qrText = onlineInput?.value || shareUrl;
       if (qrCanvas && window.QRCode?.toCanvas) {
-        window.QRCode.toCanvas(qrCanvas, qrText, { width: 156, margin: 1 }, (err) => {
-          if (qrBox) qrBox.classList.toggle("hidden", !!err);
+        qrBox?.classList.remove("hidden");
+        window.QRCode.toCanvas(qrCanvas, qrText, { width: 160, margin: 1 }, (err) => {
+          if (err && qrBox) qrBox.classList.add("hidden");
         });
       } else if (qrBox) {
         qrBox.classList.add("hidden");
@@ -1139,6 +1168,7 @@ function setupControls() {
     },
     onConnected: (isHost) => {
       onlineModal?.classList.add("hidden");
+      resetPipMode();
       if (isHost && currentGame?.id) {
         sendOnlineMessage({
           type: "game_select",

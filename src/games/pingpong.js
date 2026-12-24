@@ -525,23 +525,17 @@ function updateKeyboardPaddles(dt) {
   const canP1 = !onlineState.active || onlineState.playerNum === 1;
   if (canP1) {
     let dx = 0;
-    let dy = 0;
     if (ctx.keysPressed["KeyA"]) dx -= 1;
     if (ctx.keysPressed["KeyD"]) dx += 1;
-    if (ctx.keysPressed["KeyW"]) dy += 1;
-    if (ctx.keysPressed["KeyS"]) dy -= 1;
 
     if (mode !== "pvp" || onlineState.active) {
       if (ctx.keysPressed["ArrowLeft"]) dx -= 1;
       if (ctx.keysPressed["ArrowRight"]) dx += 1;
-      if (ctx.keysPressed["ArrowUp"]) dy += 1;
-      if (ctx.keysPressed["ArrowDown"]) dy -= 1;
     }
 
-    if (dx !== 0 || dy !== 0) {
-      const next = clampPaddleXY(p1Pos.x + dx * speed * dt, p1Pos.y + dy * speed * dt);
+    if (dx !== 0) {
+      const next = clampPaddleXY(p1Pos.x + dx * speed * dt, p1Pos.y);
       p1Pos.x = next.x;
-      p1Pos.y = next.y;
     }
   }
 
@@ -551,23 +545,17 @@ function updateKeyboardPaddles(dt) {
 
   if (canP2) {
     let dx = 0;
-    let dy = 0;
     if (ctx.keysPressed["ArrowLeft"]) dx -= 1;
     if (ctx.keysPressed["ArrowRight"]) dx += 1;
-    if (ctx.keysPressed["ArrowUp"]) dy += 1;
-    if (ctx.keysPressed["ArrowDown"]) dy -= 1;
 
     if (onlineState.active && onlineState.playerNum === 2) {
       if (ctx.keysPressed["KeyA"]) dx -= 1;
       if (ctx.keysPressed["KeyD"]) dx += 1;
-      if (ctx.keysPressed["KeyW"]) dy += 1;
-      if (ctx.keysPressed["KeyS"]) dy -= 1;
     }
 
-    if (dx !== 0 || dy !== 0) {
-      const next = clampPaddleXY(p2Pos.x + dx * speed * dt, p2Pos.y + dy * speed * dt);
+    if (dx !== 0) {
+      const next = clampPaddleXY(p2Pos.x + dx * speed * dt, p2Pos.y);
       p2Pos.x = next.x;
-      p2Pos.y = next.y;
     }
   }
 }
@@ -576,11 +564,23 @@ function updateBotPaddle(dt) {
   if (!ballMesh || gameOver) return;
 
   if (mode === "practice") {
-    // En práctica, el rival devuelve todo suavemente para mantener el peloteo
+    // En práctica, el rival devuelve todo siempre para mantener la racha
     const targetX = THREE.MathUtils.clamp(ballMesh.position.x, -TABLE_WIDTH / 2, TABLE_WIDTH / 2);
     const targetY = THREE.MathUtils.clamp(ballMesh.position.y, 0.35, 1.35);
-    p2Pos.x = THREE.MathUtils.lerp(p2Pos.x, targetX, Math.min(1, dt * 10));
-    p2Pos.y = THREE.MathUtils.lerp(p2Pos.y, targetY, Math.min(1, dt * 10));
+    p2Pos.x = THREE.MathUtils.lerp(p2Pos.x, targetX, Math.min(1, dt * 18));
+    p2Pos.y = THREE.MathUtils.lerp(p2Pos.y, targetY, Math.min(1, dt * 18));
+
+    const body = ballMesh.userData.physicsBody;
+    const vel = body ? body.getLinearVelocity() : null;
+    if (vel && vel.z() < 0 && ballMesh.position.z <= -(TABLE_DEPTH / 2 - 0.15)) {
+      lastHitter = 2;
+      bouncesOnP1 = 0;
+      bouncesOnP2 = 0;
+      const vx = THREE.MathUtils.clamp(-ballMesh.position.x * 0.75, -2.2, 2.2);
+      body.setLinearVelocity(new AmmoLib.btVector3(vx, 3.25, 7.8));
+      body.activate();
+      playPingPongPaddleHitSound(0.75);
+    }
     return;
   }
 
@@ -710,6 +710,7 @@ function checkBouncesAndOut() {
         return;
       }
     } else if (bz < 0) {
+      if (mode === "practice") return;
       bouncesOnP2 += 1;
       if (lastHitter === 2 && bouncesOnP2 >= 1 && rallyTime > 0.15) {
         awardPoint(1, "Falta de J2");
@@ -731,6 +732,26 @@ function checkBouncesAndOut() {
     (rallyTime > 0.7 && speed < 0.28);
 
   if (outOfBounds) {
+    if (mode === "practice") {
+      // Si la bola salió por el lado del rival o se frenó en su lado, no romper la racha de J1
+      if (bz < 0) {
+        lastHitter = 2;
+        bouncesOnP1 = 0;
+        bouncesOnP2 = 0;
+        const body2 = ballMesh.userData.physicsBody;
+        if (body2) {
+          const t = new AmmoLib.btTransform();
+          t.setIdentity();
+          t.setOrigin(new AmmoLib.btVector3(0, 0.72, -(TABLE_DEPTH / 2 - 0.35)));
+          body2.setWorldTransform(t);
+          body2.setLinearVelocity(new AmmoLib.btVector3(0, 3.2, 7.6));
+          body2.activate();
+        }
+        return;
+      }
+      awardPoint(2, "Fallo en práctica");
+      return;
+    }
     if (lastHitter === 1) {
       if (bouncesOnP2 >= 1) {
         awardPoint(1, "¡Punto de J1!");

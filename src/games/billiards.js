@@ -148,13 +148,19 @@ function updateMobileControlsVisibility() {
   const shootBtn = document.getElementById("btn-touch-shoot");
   const brakeBtn = document.getElementById("btn-touch-brake");
   const cancelBtn = document.getElementById("btn-touch-cancel");
+  const jumpBtn = document.getElementById("btn-touch-jump");
 
   const canShootNow = canAct && stopped && !isShooting;
+  const rules = ctx?.getActiveRules?.() || {};
   if (aimPad) aimPad.style.visibility = canShootNow ? "visible" : "hidden";
   if (shootBtn) {
     shootBtn.style.visibility = canShootNow || isCharging ? "visible" : "hidden";
     shootBtn.classList.toggle("charging", isCharging);
     shootBtn.textContent = isCharging ? "SOLTAR" : "🎱 TIRO";
+  }
+  if (jumpBtn) {
+    jumpBtn.classList.toggle("hidden", !(rules.jumpShot && canShootNow));
+    jumpBtn.classList.toggle("active", jumpShotArmed);
   }
   if (brakeBtn) brakeBtn.classList.toggle("hidden", !isCharging);
   if (cancelBtn) cancelBtn.classList.toggle("hidden", !isCharging);
@@ -1073,13 +1079,35 @@ export const billiardsGame = {
   onTouchShootEnd() {
     if (isCharging && canLocalPlayerAct()) {
       ctx.setTouchBrakeActive(false);
+      const doJump = jumpShotArmed;
+      jumpShotArmed = false;
       releaseShot();
+      if (doJump && cueBall?.userData.physicsBody) {
+        setTimeout(() => {
+          const body = cueBall?.userData.physicsBody;
+          if (!body) return;
+          const v = body.getLinearVelocity();
+          body.setLinearVelocity(new AmmoLib.btVector3(v.x(), 4.1, v.z()));
+          body.activate();
+        }, 115);
+      }
     }
   },
 
   onTouchCancel() {
     ctx.setTouchBrakeActive(false);
     cancelCharge();
+  },
+
+  onTouchJump() {
+    const rules = ctx?.getActiveRules?.() || {};
+    if (!rules.jumpShot || !canLocalPlayerAct() || !areAllBallsStopped() || isShooting) return;
+    jumpShotArmed = !jumpShotArmed;
+    updateHUD(
+      jumpShotArmed
+        ? "Salto armado ⤴: mantén 🎱 TIRO y suelta para saltar"
+        : `Turno: Jugador ${gameState.turn}`
+    );
   },
 
   canUseTurbo,
@@ -1271,6 +1299,7 @@ export const billiardsGame = {
   },
 
   destroy() {
+    document.getElementById("btn-touch-jump")?.classList.add("hidden");
     destroyCue();
     if (freeBallListenerBound && ctx?.renderer) {
       ctx.renderer.domElement.removeEventListener("pointerdown", onTablePointerDownForFreeBall);

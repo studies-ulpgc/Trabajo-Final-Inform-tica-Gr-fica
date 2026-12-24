@@ -614,22 +614,21 @@ function updateKeyboardPaddles(dt) {
     !!ctx.keysPressed["ShiftRight"];
   const speed = turboActive ? 13.5 : 8.5;
 
-  // J1 (o jugador local en Práctica / Bot / Online Host)
+  // J1 mira hacia +X: W/Arriba = +X (profundidad), S/Abajo = -X, D/Der = +Z (lateral), A/Izq = -Z
   const canControlP1 = !onlineState.active || onlineState.playerNum === 1;
   if (canControlP1) {
     let dx1 = 0;
     let dz1 = 0;
-    if (ctx.keysPressed["KeyW"]) dz1 -= 1;
-    if (ctx.keysPressed["KeyS"]) dz1 += 1;
-    if (ctx.keysPressed["KeyA"]) dx1 -= 1;
-    if (ctx.keysPressed["KeyD"]) dx1 += 1;
+    if (ctx.keysPressed["KeyW"]) dx1 += 1;
+    if (ctx.keysPressed["KeyS"]) dx1 -= 1;
+    if (ctx.keysPressed["KeyD"]) dz1 += 1;
+    if (ctx.keysPressed["KeyA"]) dz1 -= 1;
 
-    // En práctica/bot/online, también valen las flechas para J1
     if (mode !== "pvp" || onlineState.active) {
-      if (ctx.keysPressed["ArrowUp"]) dz1 -= 1;
-      if (ctx.keysPressed["ArrowDown"]) dz1 += 1;
-      if (ctx.keysPressed["ArrowLeft"]) dx1 -= 1;
-      if (ctx.keysPressed["ArrowRight"]) dx1 += 1;
+      if (ctx.keysPressed["ArrowUp"]) dx1 += 1;
+      if (ctx.keysPressed["ArrowDown"]) dx1 -= 1;
+      if (ctx.keysPressed["ArrowRight"]) dz1 += 1;
+      if (ctx.keysPressed["ArrowLeft"]) dz1 -= 1;
     }
 
     if (dx1 !== 0 || dz1 !== 0) {
@@ -640,7 +639,7 @@ function updateKeyboardPaddles(dt) {
     }
   }
 
-  // J2 (en 1 vs 1 Local con flechas, o en Online Guest con flechas/WASD)
+  // J2 mira hacia -X: Arriba/W = -X (profundidad), Abajo/S = +X, Der/D = -Z (lateral), Izq/A = +Z
   const canControlP2 =
     (mode === "pvp" && !onlineState.active) ||
     (onlineState.active && onlineState.playerNum === 2);
@@ -648,16 +647,16 @@ function updateKeyboardPaddles(dt) {
   if (canControlP2) {
     let dx2 = 0;
     let dz2 = 0;
-    if (ctx.keysPressed["ArrowUp"]) dz2 -= 1;
-    if (ctx.keysPressed["ArrowDown"]) dz2 += 1;
-    if (ctx.keysPressed["ArrowLeft"]) dx2 -= 1;
-    if (ctx.keysPressed["ArrowRight"]) dx2 += 1;
+    if (ctx.keysPressed["ArrowUp"]) dx2 -= 1;
+    if (ctx.keysPressed["ArrowDown"]) dx2 += 1;
+    if (ctx.keysPressed["ArrowRight"]) dz2 -= 1;
+    if (ctx.keysPressed["ArrowLeft"]) dz2 += 1;
 
     if (onlineState.active && onlineState.playerNum === 2) {
-      if (ctx.keysPressed["KeyW"]) dz2 -= 1;
-      if (ctx.keysPressed["KeyS"]) dz2 += 1;
-      if (ctx.keysPressed["KeyA"]) dx2 -= 1;
-      if (ctx.keysPressed["KeyD"]) dx2 += 1;
+      if (ctx.keysPressed["KeyW"]) dx2 -= 1;
+      if (ctx.keysPressed["KeyS"]) dx2 += 1;
+      if (ctx.keysPressed["KeyD"]) dz2 -= 1;
+      if (ctx.keysPressed["KeyA"]) dz2 += 1;
     }
 
     if (dx2 !== 0 || dz2 !== 0) {
@@ -688,6 +687,26 @@ function checkGoals() {
 
   const px = puckMesh.position.x;
   const pz = puckMesh.position.z;
+
+  // En Práctica, la pared derecha (J2) siempre devuelve el disco para peloteo continuo
+  if (mode === "practice" && px > TABLE_WIDTH / 2 - PUCK_RADIUS - 0.04) {
+    const body = puckMesh.userData.physicsBody;
+    if (body) {
+      const v = body.getLinearVelocity();
+      if (v.x() > 0) {
+        puckMesh.position.x = TABLE_WIDTH / 2 - PUCK_RADIUS - 0.05;
+        const t = new AmmoLib.btTransform();
+        t.setIdentity();
+        t.setOrigin(new AmmoLib.btVector3(puckMesh.position.x, PUCK_HEIGHT / 2 + 0.005, pz));
+        body.setWorldTransform(t);
+        body.setLinearVelocity(new AmmoLib.btVector3(-Math.max(5.5, Math.abs(v.x()) * 0.95), 0, v.z()));
+        body.activate();
+        playAirHockeyWallBounceSound(0.75);
+      }
+    }
+    return;
+  }
+
   if (Math.abs(pz) > GOAL_WIDTH / 2 + 0.05) return;
 
   let scorer = 0;
