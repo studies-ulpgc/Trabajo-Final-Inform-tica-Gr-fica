@@ -130,6 +130,16 @@ function createGameContext() {
     getConfettiParticles: () => confettiParticles,
     clearConfettiParticles,
     getActiveRules: () => activeRules,
+    pauseGameBy: (playerNum) => {
+      if (isStartModalOpen() || currentGame?.isGameOver?.()) return;
+      isPaused = true;
+      const sub = document.getElementById("pause-subtitle");
+      if (sub) sub.textContent = `Pausado por Jugador ${playerNum}`;
+      document.getElementById("pause-modal")?.classList.remove("hidden");
+    },
+    surrenderGameBy: (playerNum) => {
+      currentGame?.onSurrender?.(playerNum);
+    },
     showWiiAnnouncement,
     showGameOverModal,
     playVictoryAnimation,
@@ -670,8 +680,9 @@ const HELP_CONTENT = {
       "<strong>← / →</strong>: Apuntar el taco (mantén <strong>Shift</strong> para giro rápido).",
       "<strong>Mantener Espacio</strong>: Cargar potencia (de verde a rojo) y soltar para golpear.",
       "<strong>↓ (Flecha Abajo)</strong>: Frenar / reducir potencia mientras cargas.",
-      "<strong>J</strong>: Activar/desactivar salto (si está habilitado en Reglas).",
-      "<strong>Enter</strong>: Modo Turbo (acelera giro, carga y movimiento).",
+      "<strong>J (Salto / Jump Shot)</strong>: Pulsa <strong>J</strong> antes de tirar (si está activo en Reglas) y luego carga/suelta con <strong>Espacio</strong> para que la bola salte.",
+      "<strong>Q / E (Efecto lateral)</strong>: Regula el efecto lateral (English Spin) sobre la bola blanca si está activo en Reglas.",
+      "<strong>Enter / Shift</strong>: Modo Turbo (acelera giro, carga y movimiento).",
       "<strong>1 · 2 · 3</strong>: Vista Tiro, Cenital 2D (H/V) y Libre 3D.",
       "<strong>Esc</strong>: Pausar partida o volver al menú principal.",
     ],
@@ -919,6 +930,8 @@ function setupControls() {
   const togglePause = () => {
     if (isStartModalOpen() || currentGame?.isGameOver?.()) return;
     isPaused = !isPaused;
+    const sub = document.getElementById("pause-subtitle");
+    if (sub) sub.textContent = "La partida está detenida";
     document.getElementById("pause-modal")?.classList.toggle("hidden", !isPaused);
   };
 
@@ -1014,7 +1027,7 @@ function setupControls() {
   const btnToggleCamBar = document.getElementById("btn-toggle-cam-bar");
   btnToggleCamBar?.addEventListener("click", () => {
     const collapsed = hudBottom?.classList.toggle("collapsed");
-    btnToggleCamBar.textContent = collapsed ? "📷" : "👁️";
+    btnToggleCamBar.textContent = collapsed ? "▲" : "▼";
     btnToggleCamBar.title = collapsed ? "Mostrar vistas" : "Ocultar vistas";
   });
 
@@ -1108,8 +1121,9 @@ function setupControls() {
       if (onlineInput) onlineInput.value = shareUrl;
       const qrCanvas = document.getElementById("online-qr-canvas");
       const qrBox = document.getElementById("online-qr-box");
+      const qrText = onlineInput?.value || shareUrl;
       if (qrCanvas && window.QRCode?.toCanvas) {
-        window.QRCode.toCanvas(qrCanvas, shareUrl, { width: 156, margin: 1 }, (err) => {
+        window.QRCode.toCanvas(qrCanvas, qrText, { width: 156, margin: 1 }, (err) => {
           if (qrBox) qrBox.classList.toggle("hidden", !!err);
         });
       } else if (qrBox) {

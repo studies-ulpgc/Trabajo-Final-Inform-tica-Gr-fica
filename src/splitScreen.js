@@ -2,10 +2,13 @@ import * as THREE from "three";
 
 export const camP1 = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
 export const camP2 = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+const pipCamSplit = new THREE.PerspectiveCamera(45, 16 / 10, 0.01, 100);
 
 export const splitState = {
   camModeP1: 1, // 1: Principal, 2: Cenital, 3: Libre 3D
   camModeP2: 1,
+  pipP1: false,
+  pipP2: false,
   unified: false,
 };
 
@@ -20,6 +23,8 @@ const MODE_LABELS = {
 export function resetSplitState() {
   splitState.camModeP1 = 1;
   splitState.camModeP2 = 1;
+  splitState.pipP1 = false;
+  splitState.pipP2 = false;
   splitState.unified = false;
 }
 
@@ -34,35 +39,102 @@ export function isSplitActive(enabledForMatch, ctx) {
   return true;
 }
 
-export function bindSplitUI(onChange) {
+export function bindSplitUI(handlers) {
   if (bound) return;
   bound = true;
+
+  const cb = typeof handlers === "function" ? { onChange: handlers } : (handlers || {});
+
+  document.getElementById("btn-split-p1-collapse")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const bar = document.getElementById("split-bar-p1");
+    const btn = document.getElementById("btn-split-p1-collapse");
+    const collapsed = bar?.classList.toggle("collapsed");
+    if (btn) btn.textContent = collapsed ? "▲" : "▼";
+  });
+
+  document.getElementById("btn-split-p2-collapse")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const bar = document.getElementById("split-bar-p2");
+    const btn = document.getElementById("btn-split-p2-collapse");
+    const collapsed = bar?.classList.toggle("collapsed");
+    if (btn) btn.textContent = collapsed ? "▲" : "▼";
+  });
 
   document.getElementById("btn-split-p1-cam")?.addEventListener("click", (e) => {
     e.stopPropagation();
     splitState.camModeP1 = (splitState.camModeP1 % 3) + 1;
-    onChange?.();
+    cb.onChange?.();
   });
 
   document.getElementById("btn-split-p2-cam")?.addEventListener("click", (e) => {
     e.stopPropagation();
     splitState.camModeP2 = (splitState.camModeP2 % 3) + 1;
-    onChange?.();
+    cb.onChange?.();
+  });
+
+  document.getElementById("btn-split-p1-pip")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    splitState.pipP1 = !splitState.pipP1;
+    cb.onChange?.();
+  });
+
+  document.getElementById("btn-split-p2-pip")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    splitState.pipP2 = !splitState.pipP2;
+    cb.onChange?.();
+  });
+
+  const unify = (e) => {
+    e.stopPropagation();
+    splitState.unified = true;
+    cb.onChange?.();
+  };
+  document.getElementById("btn-split-p1-unify")?.addEventListener("click", unify);
+  document.getElementById("btn-split-p2-unify")?.addEventListener("click", unify);
+
+  document.getElementById("btn-split-p1-pause")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    cb.onPause?.(1);
+  });
+  document.getElementById("btn-split-p2-pause")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    cb.onPause?.(2);
+  });
+
+  document.getElementById("btn-split-p1-surrender")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    cb.onSurrender?.(1);
+  });
+  document.getElementById("btn-split-p2-surrender")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    cb.onSurrender?.(2);
   });
 
   document.getElementById("btn-split-toggle")?.addEventListener("click", (e) => {
     e.stopPropagation();
     splitState.unified = !splitState.unified;
-    onChange?.();
+    cb.onChange?.();
   });
 }
 
 export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keysP2 = "↑ ↓ ← →" }) {
   const overlay = document.getElementById("split-overlay");
   const toggleBtn = document.getElementById("btn-split-toggle");
+  const hudBottom = document.getElementById("hud-bottom");
+  const btnPause = document.getElementById("btn-pause");
+  const btnSurrender = document.getElementById("btn-surrender");
 
   const showInMatch = !!(enabledForMatch && ctx && !ctx.getIsARSession() && !ctx.isStartModalOpen());
   const splitNow = showInMatch && !splitState.unified;
+
+  if (hudBottom) {
+    hudBottom.classList.toggle("hidden", splitNow);
+  }
+  if (showInMatch) {
+    btnPause?.classList.toggle("hidden", splitNow);
+    btnSurrender?.classList.toggle("hidden", splitNow);
+  }
 
   if (overlay) {
     overlay.classList.toggle("hidden", !splitNow);
@@ -80,6 +152,21 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
       const c2 = document.getElementById("btn-split-p2-cam");
       if (c1) c1.textContent = MODE_LABELS[splitState.camModeP1] || "Vista Tiro";
       if (c2) c2.textContent = MODE_LABELS[splitState.camModeP2] || "Vista Tiro";
+
+      const p1Pip = document.getElementById("btn-split-p1-pip");
+      const p2Pip = document.getElementById("btn-split-p2-pip");
+      if (p1Pip) {
+        p1Pip.textContent = splitState.pipP1 ? "PiP: Cenital" : "PiP: Off";
+        p1Pip.classList.toggle("active", splitState.pipP1);
+      }
+      if (p2Pip) {
+        p2Pip.textContent = splitState.pipP2 ? "PiP: Cenital" : "PiP: Off";
+        p2Pip.classList.toggle("active", splitState.pipP2);
+      }
+
+      const showUnify = splitState.camModeP1 !== 1 || splitState.camModeP2 !== 1;
+      document.getElementById("btn-split-p1-unify")?.classList.toggle("hidden", !showUnify);
+      document.getElementById("btn-split-p2-unify")?.classList.toggle("hidden", !showUnify);
     }
   }
 
@@ -98,6 +185,29 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
 export function hideSplitOverlay() {
   document.getElementById("split-overlay")?.classList.add("hidden");
   document.getElementById("btn-split-toggle")?.classList.add("hidden");
+  document.getElementById("hud-bottom")?.classList.remove("hidden");
+  document.getElementById("btn-pause")?.classList.remove("hidden");
+}
+
+function renderSplitPip(renderer, scene, getPose, player, vpX, vpY, vpW, vpH, invertUp) {
+  const pipW = Math.max(96, Math.round(Math.min(vpW * 0.34, 175)));
+  const pipH = Math.round(pipW * 0.62);
+  const margin = 12;
+  const x = vpX + (player === 1 ? margin : vpW - pipW - margin);
+  const y = vpY + vpH - pipH - margin;
+
+  const cenitalPose = getPose(player, 2);
+  pipCamSplit.aspect = pipW / pipH;
+  pipCamSplit.updateProjectionMatrix();
+  pipCamSplit.position.copy(cenitalPose.pos);
+  const baseUp = cenitalPose.up ? cenitalPose.up.clone() : new THREE.Vector3(0, 1, 0);
+  pipCamSplit.up.copy(invertUp ? baseUp.negate() : baseUp);
+  pipCamSplit.lookAt(cenitalPose.target);
+
+  renderer.clearDepth();
+  renderer.setViewport(x, y, pipW, pipH);
+  renderer.setScissor(x, y, pipW, pipH);
+  renderer.render(scene, pipCamSplit);
 }
 
 export function renderSplitView(renderer, scene, ctx, getPose) {
@@ -111,8 +221,6 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
   renderer.setScissorTest(true);
 
   if (horiz) {
-    // Móvil / Tablet: división horizontal cara a cara
-    // Mitad inferior (y = 0 .. hh): J1 orientación normal
     const hh = Math.floor(h / 2);
     camP1.aspect = w / Math.max(1, hh);
     camP1.updateProjectionMatrix();
@@ -122,8 +230,10 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setViewport(0, 0, w, hh);
     renderer.setScissor(0, 0, w, hh);
     renderer.render(scene, camP1);
+    if (splitState.pipP1) {
+      renderSplitPip(renderer, scene, getPose, 1, 0, 0, w, hh, false);
+    }
 
-    // Mitad superior (y = hh .. h): J2 rotada 180° (al revés para el amigo enfrente)
     const topH = h - hh;
     camP2.aspect = w / Math.max(1, topH);
     camP2.updateProjectionMatrix();
@@ -134,8 +244,10 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setViewport(0, hh, w, topH);
     renderer.setScissor(0, hh, w, topH);
     renderer.render(scene, camP2);
+    if (splitState.pipP2) {
+      renderSplitPip(renderer, scene, getPose, 2, 0, hh, w, topH, true);
+    }
   } else {
-    // PC / Desktop: división vertical (J1 izquierda, J2 derecha)
     const hw = Math.floor(w / 2);
     camP1.aspect = hw / Math.max(1, h);
     camP1.updateProjectionMatrix();
@@ -145,6 +257,9 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setViewport(0, 0, hw, h);
     renderer.setScissor(0, 0, hw, h);
     renderer.render(scene, camP1);
+    if (splitState.pipP1) {
+      renderSplitPip(renderer, scene, getPose, 1, 0, 0, hw, h, false);
+    }
 
     const rightW = w - hw;
     camP2.aspect = rightW / Math.max(1, h);
@@ -155,6 +270,9 @@ export function renderSplitView(renderer, scene, ctx, getPose) {
     renderer.setViewport(hw, 0, rightW, h);
     renderer.setScissor(hw, 0, rightW, h);
     renderer.render(scene, camP2);
+    if (splitState.pipP2) {
+      renderSplitPip(renderer, scene, getPose, 2, hw, 0, rightW, h, false);
+    }
   }
 
   renderer.setScissorTest(false);
@@ -166,12 +284,10 @@ export function getSplitPointerTarget(clientX, clientY, rect, ctx) {
   if (horiz) {
     const midY = rect.top + rect.height / 2;
     if (clientY >= midY) {
-      // Mitad inferior -> J1
       const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
       const ndcY = -(((clientY - midY) / (rect.height / 2)) * 2 - 1);
       return { player: 1, cam: camP1, ndcX, ndcY, rotated180: false };
     }
-    // Mitad superior -> J2 (rotada 180°)
     const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ndcY = -(((clientY - rect.top) / (rect.height / 2)) * 2 - 1);
     return { player: 2, cam: camP2, ndcX, ndcY, rotated180: true };

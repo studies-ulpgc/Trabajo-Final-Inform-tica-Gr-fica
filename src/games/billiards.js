@@ -1012,7 +1012,11 @@ export const billiardsGame = {
     const rules = ctx?.getActiveRules?.() || {};
     if (e.code === "KeyJ" && rules.jumpShot && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {
       jumpShotArmed = !jumpShotArmed;
-      updateHUD(jumpShotArmed ? "Salto (Jump Shot) activado ⤴" : `Turno: Jugador ${gameState.turn}`);
+      updateHUD(
+        jumpShotArmed
+          ? "Salto armado ⤴: carga y suelta con Espacio para saltar"
+          : `Turno: Jugador ${gameState.turn}`
+      );
       return;
     }
     if ((e.code === "KeyQ" || e.code === "KeyE") && rules.englishSpin && canLocalPlayerAct() && areAllBallsStopped() && !isShooting) {

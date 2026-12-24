@@ -898,7 +898,7 @@ function updateHUD(customBanner = null) {
   const b1 = document.getElementById("badge-p1");
   const s1 = document.getElementById("sub-p1");
   if (b1) {
-    b1.className = "group-badge solid";
+    b1.className = "group-badge score-p1";
     b1.textContent = isPractice ? String(practiceScore) : String(6 - remP2);
   }
   if (s1) {
@@ -908,7 +908,7 @@ function updateHUD(customBanner = null) {
   const b2 = document.getElementById("badge-p2");
   const s2 = document.getElementById("sub-p2");
   if (b2) {
-    b2.className = "group-badge stripe";
+    b2.className = "group-badge score-p2";
     b2.textContent = String(6 - remP1);
   }
   if (s2) {

@@ -120,7 +120,7 @@
       <div class="modal-card wii-card">
         <div class="gameover-icon">⏸️</div>
         <h2>Juego en Pausa</h2>
-        <p class="start-subtitle">La partida está detenida</p>
+        <p id="pause-subtitle" class="start-subtitle">La partida está detenida</p>
         <div class="mode-grid">
           <button id="btn-resume" class="primary-btn wii-full-btn">▶ Continuar partida</button>
           <button id="btn-pause-restart" class="secondary-btn wii-full-btn">↺ Reiniciar mesa</button>
@@ -231,18 +231,32 @@
     <!-- Overlay de pantalla dividida (1 vs 1 Local en Air Hockey y Ping-Pong) -->
     <div id="split-overlay" class="split-overlay vertical hidden">
       <div class="split-divider"></div>
-      <div class="split-badge p1">
+      <div id="split-bar-p1" class="split-badge p1">
+        <button id="btn-split-p1-collapse" class="cam-toggle-btn" type="button" title="Ocultar/mostrar barra J1">▼</button>
         <span id="split-p1-keys" class="split-keys">J1 · WASD</span>
-        <button id="btn-split-p1-cam" class="split-cam-btn" type="button">Vista Tiro</button>
+        <div class="split-bar-items">
+          <button id="btn-split-p1-cam" class="split-cam-btn" type="button">Vista Tiro</button>
+          <button id="btn-split-p1-pip" class="split-cam-btn" type="button" title="PiP Cenital J1">PiP: Off</button>
+          <button id="btn-split-p1-unify" class="split-cam-btn hidden" type="button" title="Unificar vista">⊞ Unificar</button>
+          <button id="btn-split-p1-pause" class="split-act-btn" type="button" title="Pausar (J1)">⏸</button>
+          <button id="btn-split-p1-surrender" class="split-act-btn danger" type="button" title="Rendirse (J1)">🏳️</button>
+        </div>
       </div>
-      <div class="split-badge p2">
+      <div id="split-bar-p2" class="split-badge p2">
+        <button id="btn-split-p2-collapse" class="cam-toggle-btn" type="button" title="Ocultar/mostrar barra J2">▼</button>
         <span id="split-p2-keys" class="split-keys">J2 · ↑ ↓ ← →</span>
-        <button id="btn-split-p2-cam" class="split-cam-btn" type="button">Vista Tiro</button>
+        <div class="split-bar-items">
+          <button id="btn-split-p2-cam" class="split-cam-btn" type="button">Vista Tiro</button>
+          <button id="btn-split-p2-pip" class="split-cam-btn" type="button" title="PiP Cenital J2">PiP: Off</button>
+          <button id="btn-split-p2-unify" class="split-cam-btn hidden" type="button" title="Unificar vista">⊞ Unificar</button>
+          <button id="btn-split-p2-pause" class="split-act-btn" type="button" title="Pausar (J2)">⏸</button>
+          <button id="btn-split-p2-surrender" class="split-act-btn danger" type="button" title="Rendirse (J2)">🏳️</button>
+        </div>
       </div>
     </div>
 
     <div id="hud-bottom">
-      <button id="btn-toggle-cam-bar" class="cam-toggle-btn" type="button" title="Ocultar/mostrar vistas">👁️</button>
+      <button id="btn-toggle-cam-bar" class="cam-toggle-btn" type="button" title="Ocultar/mostrar vistas">▼</button>
       <div class="cam-controls">
         <button id="btn-cam-1" class="active">1 · Vista Tiro</button>
         <button id="btn-cam-2">2 · Cenital</button>

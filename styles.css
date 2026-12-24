@@ -114,6 +114,14 @@ canvas {
   color: #fff;
   border-color: #fbbf24;
 }
+.group-badge.score-p1 {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #ffffff;
+}
+.group-badge.score-p2 {
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  color: #ffffff;
+}
 
 .hud-center {
   display: flex;
@@ -797,7 +805,9 @@ canvas {
 }
 
 .cam-toggle-btn {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: none;
   color: #475569;
@@ -811,6 +821,9 @@ canvas {
 .cam-toggle-btn:hover {
   background: #e0f2fe;
   color: #0284c7;
+}
+#hud-bottom.collapsed .cam-controls {
+  display: none;
 }
 
 .cam-controls {
@@ -1114,33 +1127,6 @@ canvas {
     gap: 4px;
   }
 
-  .cam-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  #hud-bottom.collapsed .cam-controls {
-    display: none;
-  }
-
-  .cam-toggle-btn {
-  display: none;
-  background: transparent;
-  border: none;
-  color: #475569;
-  font-size: 14px;
-  font-weight: 800;
-  padding: 5px 8px;
-  border-radius: 999px;
-  cursor: pointer;
-  line-height: 1;
-}
-.cam-toggle-btn:hover {
-  background: #e0f2fe;
-  color: #0284c7;
-}
-
 .cam-controls {
     gap: 3px;
   }
@@ -1299,22 +1285,40 @@ canvas {
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(6px);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  color: #f8fafc;
-  padding: 5px 10px;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+  color: #1e293b;
+  padding: 6px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   pointer-events: auto;
+  max-width: 47vw;
+  flex-wrap: wrap;
 }
 .split-badge.p1 {
-  border-color: rgba(56, 189, 248, 0.7);
+  border-color: rgba(14, 165, 233, 0.55);
 }
 .split-badge.p2 {
-  border-color: rgba(244, 63, 94, 0.7);
+  border-color: rgba(244, 63, 94, 0.55);
+}
+.split-bar-items {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.split-badge.collapsed .split-bar-items {
+  display: none;
+}
+.split-keys {
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .split-overlay.vertical .split-badge.p1 {
   bottom: 16px;
@@ -1324,25 +1328,57 @@ canvas {
   bottom: 16px;
   right: 16px;
 }
+.split-overlay.horizontal .split-badge {
+  max-width: 94vw;
+}
 .split-overlay.horizontal .split-badge.p1 {
   bottom: 14px;
-  left: 12px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 .split-overlay.horizontal .split-badge.p2 {
   top: 14px;
-  right: 12px;
-  transform: rotate(180deg);
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
 }
 .split-cam-btn {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #ffffff;
+  background: transparent;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
   border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 10px;
+  padding: 4px 10px;
+  font-size: 11px;
   font-weight: 800;
   cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
 }
-.split-cam-btn:hover {
-  background: #0284c7;
+.split-cam-btn:hover,
+.split-cam-btn.active {
+  background: #0ea5e9;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+.split-act-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.split-act-btn:hover {
+  background: #0ea5e9;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+.split-act-btn.danger:hover {
+  background: #f43f5e;
+  border-color: #e11d48;
+  color: #ffffff;
 }

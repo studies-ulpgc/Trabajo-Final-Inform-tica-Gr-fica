@@ -780,7 +780,7 @@ function updateHUD(customBanner = null) {
   const b1 = document.getElementById("badge-p1");
   const s1 = document.getElementById("sub-p1");
   if (b1) {
-    b1.className = "group-badge solid";
+    b1.className = "group-badge score-p1";
     b1.textContent = isPractice ? String(rallyCount) : String(scores[1]);
   }
   if (s1) {
@@ -790,7 +790,7 @@ function updateHUD(customBanner = null) {
   const b2 = document.getElementById("badge-p2");
   const s2 = document.getElementById("sub-p2");
   if (b2) {
-    b2.className = "group-badge stripe";
+    b2.className = "group-badge score-p2";
     b2.textContent = String(scores[2]);
   }
   if (s2) {
@@ -834,7 +834,11 @@ export const pingPongGame = {
 
     setupServe(1);
     resetSplitState();
-    bindSplitUI(() => updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" }));
+    bindSplitUI({
+      onChange: () => updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" }),
+      onPause: (p) => ctx.pauseGameBy?.(p),
+      onSurrender: (p) => ctx.surrenderGameBy?.(p),
+    });
     bindPointerListeners();
     updateHUD("Ping-Pong · Saque: J1 (Pulsa Espacio o Toca)");
     ctx.setCameraMode(1);
@@ -1049,7 +1053,7 @@ export const pingPongGame = {
   canUseTurbo() { return false; },
   onRewind() {},
 
-  onSurrender() {
+  onSurrender(surrenderingPlayer = null) {
     if (gameOver || mode === "practice") return;
     if (mode === "bot") {
       gameOver = true;
@@ -1075,9 +1079,11 @@ export const pingPongGame = {
       return;
     }
 
+    const loser = surrenderingPlayer === 2 ? 2 : 1;
+    const winPlayer = loser === 1 ? 2 : 1;
     gameOver = true;
-    winner = 2;
-    const res = { event: "win", winner: 2, reason: "Jugador 1 se ha rendido" };
+    winner = winPlayer;
+    const res = { event: "win", winner: winPlayer, reason: `Jugador ${loser} se ha rendido` };
     updateHUD(res.reason);
     playVictoryFanfare();
     playApplauseSound();
