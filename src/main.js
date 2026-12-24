@@ -1309,7 +1309,10 @@ function animate(timestamp, frame) {
   TWEEN.update();
 
   if (!isARSession && controls.enabled) controls.update();
-  renderer.render(scene, camera);
+  const didSplitRender = currentGame?.renderSplitScreen?.(renderer, scene);
+  if (!didSplitRender) {
+    renderer.render(scene, camera);
+  }
   renderPipView();
 }
 

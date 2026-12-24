@@ -2,6 +2,15 @@ import * as THREE from "three";
 import { createRigidBody, updatePhysics, AmmoLib } from "../physics.js";
 import { onlineState, sendOnlineMessage } from "../online.js";
 import {
+  bindSplitUI,
+  resetSplitState,
+  isSplitActive,
+  updateSplitOverlay,
+  hideSplitOverlay,
+  renderSplitView,
+  getSplitPointerTarget,
+} from "../splitScreen.js";
+import {
   playPingPongTableBounceSound,
   playPingPongPaddleHitSound,
   playApplauseSound,
@@ -105,17 +114,46 @@ function getAssistedZ(player, currentZ) {
   return THREE.MathUtils.lerp(currentZ, readyZ, 0.12);
 }
 
-function mapPointerToXY(clientX, clientY, player) {
+function mapPointerToXY(clientX, clientY, player, customNdcX = null, customNdcY = null, rotated180 = false) {
   if (!ctx?.renderer) return null;
   const rect = ctx.renderer.domElement.getBoundingClientRect();
-  ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  ndc.x = customNdcX !== null ? customNdcX : ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = customNdcY !== null ? customNdcY : -((clientY - rect.top) / rect.height) * 2 + 1;
 
-  // Si mira desde el lado J2 (online guest), invertir X
-  const invertX = player === 2 && onlineState.active && onlineState.playerNum === 2;
-  const x = (invertX ? -ndc.x : ndc.x) * (TABLE_WIDTH / 2 + 0.45);
-  const y = 0.78 + ndc.y * 0.58;
+  // En horizontal cara a cara (J2 rotado 180°), invertimos X e Y para que su lado sea natural
+  const effectiveX = rotated180 ? -ndc.x : ndc.x;
+  const effectiveY = rotated180 ? -ndc.y : ndc.y;
+
+  // Si mira desde el lado J2 (online guest o split P2), invertir X en el mundo
+  const invertX = player === 2 && ((onlineState.active && onlineState.playerNum === 2) || isSplitActive(isLocalPvp(), ctx));
+  const x = (invertX ? -effectiveX : effectiveX) * (TABLE_WIDTH / 2 + 0.45);
+  const y = 0.78 + effectiveY * 0.58;
   return clampPaddleXY(x, y);
+}
+
+function isLocalPvp() {
+  return mode === "pvp" && !onlineState.active;
+}
+
+function getSplitPose(player, camMode) {
+  const sign = player === 2 ? -1 : 1;
+  if (camMode === 2) {
+    return {
+      pos: new THREE.Vector3(0, 12.2, 0.15),
+      target: new THREE.Vector3(0, 0, 0),
+      up: new THREE.Vector3(0, 0, player === 1 ? -1 : 1),
+    };
+  }
+  if (camMode === 3) {
+    return {
+      pos: new THREE.Vector3(sign * 4.8, 5.2, sign * 6.2),
+      target: new THREE.Vector3(0, 0.2, 0),
+    };
+  }
+  return {
+    pos: new THREE.Vector3(0, 2.35, sign * (TABLE_DEPTH / 2 + 2.55)),
+    target: new THREE.Vector3(0, 0.25, -sign * 1.1),
+  };
 }
 
 function canUsePointer() {
@@ -140,13 +178,20 @@ function onPointerDown(e) {
     }
   }
 
-  const player = onlineState.active
-    ? onlineState.playerNum
-    : mode === "pvp"
-      ? (e.clientY > window.innerHeight * 0.5 ? 1 : 2)
-      : 1;
-
-  const mapped = mapPointerToXY(e.clientX, e.clientY, player);
+  let player, mapped;
+  if (isSplitActive(isLocalPvp(), ctx)) {
+    const rect = ctx.renderer.domElement.getBoundingClientRect();
+    const target = getSplitPointerTarget(e.clientX, e.clientY, rect, ctx);
+    player = target.player;
+    mapped = mapPointerToXY(e.clientX, e.clientY, player, target.ndcX, target.ndcY, target.rotated180);
+  } else {
+    player = onlineState.active
+      ? onlineState.playerNum
+      : mode === "pvp"
+        ? (e.clientY > window.innerHeight * 0.5 ? 1 : 2)
+        : 1;
+    mapped = mapPointerToXY(e.clientX, e.clientY, player);
+  }
   if (!mapped) return;
   activePointers.set(e.pointerId, { player, x: mapped.x, y: mapped.y });
 }
@@ -157,7 +202,14 @@ function onPointerMove(e) {
 
   const entry = activePointers.get(e.pointerId);
   if (entry) {
-    const mapped = mapPointerToXY(e.clientX, e.clientY, entry.player);
+    let mapped;
+    if (isSplitActive(isLocalPvp(), ctx)) {
+      const rect = ctx.renderer.domElement.getBoundingClientRect();
+      const target = getSplitPointerTarget(e.clientX, e.clientY, rect, ctx);
+      mapped = mapPointerToXY(e.clientX, e.clientY, entry.player, target.ndcX, target.ndcY, target.rotated180);
+    } else {
+      mapped = mapPointerToXY(e.clientX, e.clientY, entry.player);
+    }
     if (mapped) {
       entry.x = mapped.x;
       entry.y = mapped.y;
@@ -777,6 +829,8 @@ export const pingPongGame = {
     paddle2.position.copy(p2Pos);
 
     setupServe(1);
+    resetSplitState();
+    bindSplitUI(() => updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" }));
     bindPointerListeners();
     updateHUD("Ping-Pong · Saque: J1 (Pulsa Espacio o Toca)");
     ctx.setCameraMode(1);
@@ -799,6 +853,8 @@ export const pingPongGame = {
     p1Pos.set(0, 0.72, TABLE_DEPTH / 2 + 0.25);
     p2Pos.set(0, 0.72, -(TABLE_DEPTH / 2 + 0.25));
     setupServe(1);
+    resetSplitState();
+    updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" });
 
     document.getElementById("gameover-modal")?.classList.add("hidden");
     document.getElementById("start-modal")?.classList.add("hidden");
@@ -854,6 +910,7 @@ export const pingPongGame = {
 
   update(rawDt) {
     document.getElementById("mobile-controls")?.classList.add("hidden");
+    updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" });
 
     if (pointCooldown > 0) {
       pointCooldown = Math.max(0, pointCooldown - rawDt);
@@ -1078,7 +1135,14 @@ export const pingPongGame = {
   getMode() { return mode; },
   getBotDifficulty() { return botDifficulty; },
 
+  renderSplitScreen(renderer, scene) {
+    if (!isSplitActive(isLocalPvp(), ctx)) return false;
+    renderSplitView(renderer, scene, ctx, getSplitPose);
+    return true;
+  },
+
   destroy() {
+    hideSplitOverlay();
     unbindPointerListeners();
     document.querySelector(".pocketed-dropdown-wrapper")?.classList.remove("hidden");
     tableGroup = null;

@@ -1268,3 +1268,81 @@ canvas {
   background: #0284c7;
   transform: scale(0.92);
 }
+
+/* --- Pantalla Dividida (Split-Screen 1 vs 1 Local) --- */
+.split-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.split-divider {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 10px rgba(15, 23, 42, 0.35);
+}
+.split-overlay.vertical .split-divider {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+}
+.split-overlay.horizontal .split-divider {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+.split-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  color: #f8fafc;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: auto;
+}
+.split-badge.p1 {
+  border-color: rgba(56, 189, 248, 0.7);
+}
+.split-badge.p2 {
+  border-color: rgba(244, 63, 94, 0.7);
+}
+.split-overlay.vertical .split-badge.p1 {
+  bottom: 16px;
+  left: 16px;
+}
+.split-overlay.vertical .split-badge.p2 {
+  bottom: 16px;
+  right: 16px;
+}
+.split-overlay.horizontal .split-badge.p1 {
+  bottom: 14px;
+  left: 12px;
+}
+.split-overlay.horizontal .split-badge.p2 {
+  top: 14px;
+  right: 12px;
+  transform: rotate(180deg);
+}
+.split-cam-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.split-cam-btn:hover {
+  background: #0284c7;
+}

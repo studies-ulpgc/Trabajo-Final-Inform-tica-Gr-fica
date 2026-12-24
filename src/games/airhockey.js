@@ -2,6 +2,15 @@ import * as THREE from "three";
 import { createRigidBody, updatePhysics, AmmoLib } from "../physics.js";
 import { onlineState, sendOnlineMessage } from "../online.js";
 import {
+  bindSplitUI,
+  resetSplitState,
+  isSplitActive,
+  updateSplitOverlay,
+  hideSplitOverlay,
+  renderSplitView,
+  getSplitPointerTarget,
+} from "../splitScreen.js";
+import {
   playAirHockeyPaddleHitSound,
   playAirHockeyWallBounceSound,
   playAirHockeyGoalHornSound,
@@ -101,13 +110,13 @@ function clampPaddlePos(player, x, z) {
   };
 }
 
-function screenToTableLocal(clientX, clientY) {
+function screenToTableLocal(clientX, clientY, customCam = null, customNdcX = null, customNdcY = null) {
   if (!ctx?.renderer || !ctx?.camera || !ctx?.worldGroup) return null;
   const rect = ctx.renderer.domElement.getBoundingClientRect();
-  ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  ndc.x = customNdcX !== null ? customNdcX : ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = customNdcY !== null ? customNdcY : -((clientY - rect.top) / rect.height) * 2 + 1;
 
-  raycaster.setFromCamera(ndc, ctx.camera);
+  raycaster.setFromCamera(ndc, customCam || ctx.camera);
 
   // Transformar el rayo al espacio local de worldGroup (soporte AR + rotaciones)
   ctx.worldGroup.updateMatrixWorld(true);
@@ -119,6 +128,31 @@ function screenToTableLocal(clientX, clientY) {
     return hit;
   }
   return null;
+}
+
+function isLocalPvp() {
+  return mode === "pvp" && !onlineState.active;
+}
+
+function getSplitPose(player, camMode) {
+  const sign = player === 2 ? 1 : -1;
+  if (camMode === 2) {
+    return {
+      pos: new THREE.Vector3(0, 12.2, 0.15),
+      target: new THREE.Vector3(0, 0, 0),
+      up: new THREE.Vector3(player === 1 ? 1 : -1, 0, 0),
+    };
+  }
+  if (camMode === 3) {
+    return {
+      pos: new THREE.Vector3(sign * 4.8, 6.2, -sign * 6.8),
+      target: new THREE.Vector3(0, 0, 0),
+    };
+  }
+  return {
+    pos: new THREE.Vector3(sign * 7.6, 5.4, 0),
+    target: new THREE.Vector3(0, 0, 0),
+  };
 }
 
 function canUsePointer() {
@@ -140,10 +174,19 @@ function onPointerDown(e) {
   if (!canUsePointer()) return;
   if (e.target !== ctx.renderer.domElement) return;
 
-  const hit = screenToTableLocal(e.clientX, e.clientY);
+  let hit, player;
+  if (isSplitActive(isLocalPvp(), ctx)) {
+    const rect = ctx.renderer.domElement.getBoundingClientRect();
+    const target = getSplitPointerTarget(e.clientX, e.clientY, rect, ctx);
+    player = target.player;
+    hit = screenToTableLocal(e.clientX, e.clientY, target.cam, target.ndcX, target.ndcY);
+  } else {
+    hit = screenToTableLocal(e.clientX, e.clientY);
+    if (!hit) return;
+    player = resolvePointerPlayer(hit.x);
+  }
   if (!hit) return;
 
-  const player = resolvePointerPlayer(hit.x);
   const clamped = clampPaddlePos(player, hit.x, hit.z);
   activePointers.set(e.pointerId, { player, x: clamped.x, z: clamped.z });
 }
@@ -151,16 +194,23 @@ function onPointerDown(e) {
 function onPointerMove(e) {
   if (e.pointerType === "mouse") return;
   if (!canUsePointer()) return;
-  const hit = screenToTableLocal(e.clientX, e.clientY);
+
+  const entry = activePointers.get(e.pointerId);
+  if (!entry) return;
+
+  let hit;
+  if (isSplitActive(isLocalPvp(), ctx)) {
+    const rect = ctx.renderer.domElement.getBoundingClientRect();
+    const target = getSplitPointerTarget(e.clientX, e.clientY, rect, ctx);
+    hit = screenToTableLocal(e.clientX, e.clientY, target.cam, target.ndcX, target.ndcY);
+  } else {
+    hit = screenToTableLocal(e.clientX, e.clientY);
+  }
   if (!hit) return;
 
-  // Táctil: seguir por pointerId
-  const entry = activePointers.get(e.pointerId);
-  if (entry) {
-    const clamped = clampPaddlePos(entry.player, hit.x, hit.z);
-    entry.x = clamped.x;
-    entry.z = clamped.z;
-  }
+  const clamped = clampPaddlePos(entry.player, hit.x, hit.z);
+  entry.x = clamped.x;
+  entry.z = clamped.z;
 }
 
 function onPointerUp(e) {
@@ -789,6 +839,8 @@ export const airHockeyGame = {
 
     resetPaddles();
     resetPuck(0);
+    resetSplitState();
+    bindSplitUI(() => updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" }));
     bindPointerListeners();
     updateHUD(`Air Hockey · Primero a ${getWinScore()}`);
     ctx.setCameraMode(1);
@@ -812,6 +864,8 @@ export const airHockeyGame = {
     }
     resetPaddles();
     resetPuck(0);
+    resetSplitState();
+    updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" });
 
     document.getElementById("gameover-modal")?.classList.add("hidden");
     document.getElementById("start-modal")?.classList.add("hidden");
@@ -868,6 +922,7 @@ export const airHockeyGame = {
 
   update(rawDt) {
     document.getElementById("mobile-controls")?.classList.add("hidden");
+    updateSplitOverlay({ enabledForMatch: isLocalPvp(), ctx, keysP1: "WASD", keysP2: "↑ ↓ ← →" });
 
     if (goalCooldown > 0) {
       goalCooldown = Math.max(0, goalCooldown - rawDt);
@@ -1080,7 +1135,14 @@ export const airHockeyGame = {
   getMode() { return mode; },
   getBotDifficulty() { return botDifficulty; },
 
+  renderSplitScreen(renderer, scene) {
+    if (!isSplitActive(isLocalPvp(), ctx)) return false;
+    renderSplitView(renderer, scene, ctx, getSplitPose);
+    return true;
+  },
+
   destroy() {
+    hideSplitOverlay();
     unbindPointerListeners();
     document.querySelector(".pocketed-dropdown-wrapper")?.classList.remove("hidden");
     tableGroup = null;

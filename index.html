@@ -228,6 +228,19 @@
       </div>
     </div>
 
+    <!-- Overlay de pantalla dividida (1 vs 1 Local en Air Hockey y Ping-Pong) -->
+    <div id="split-overlay" class="split-overlay vertical hidden">
+      <div class="split-divider"></div>
+      <div class="split-badge p1">
+        <span id="split-p1-keys" class="split-keys">J1 · WASD</span>
+        <button id="btn-split-p1-cam" class="split-cam-btn" type="button">Vista Tiro</button>
+      </div>
+      <div class="split-badge p2">
+        <span id="split-p2-keys" class="split-keys">J2 · ↑ ↓ ← →</span>
+        <button id="btn-split-p2-cam" class="split-cam-btn" type="button">Vista Tiro</button>
+      </div>
+    </div>
+
     <div id="hud-bottom">
       <button id="btn-toggle-cam-bar" class="cam-toggle-btn" type="button" title="Ocultar/mostrar vistas">👁️</button>
       <div class="cam-controls">
@@ -235,6 +248,7 @@
         <button id="btn-cam-2">2 · Cenital</button>
         <button id="btn-cenital-rot" title="Girar cenital Horizontal/Vertical">↻ H/V</button>
         <button id="btn-cam-3">3 · Libre 3D</button>
+        <button id="btn-split-toggle" class="hidden" title="Unificar / dividir vista">⊞ Unificar</button>
         <!-- Botón de ventana flotante multi-vista (disponible tanto en AR como en PC) -->
         <button id="btn-pip-mode" title="Abrir ventana flotante con Vista Cenital o desde la Bola">PiP: Off</button>
       </div>
