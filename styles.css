@@ -1498,3 +1498,48 @@ body.split-horiz-hud #hud-actions {
   border-color: #e11d48;
   color: #ffffff;
 }
+
+/* =========================================================
+   2. Barra de PvP local compacta en móvil / tablet
+   ========================================================= */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .split-overlay.horizontal .split-badge .split-keys {
+    display: none !important;
+  }
+
+  .split-overlay.horizontal .split-badge {
+    gap: 6px;
+    padding: 4px 8px;
+    max-width: calc(100vw - 12px);
+    box-sizing: border-box;
+    justify-content: center;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .split-overlay.horizontal .split-badge::-webkit-scrollbar {
+    display: none;
+  }
+
+  .split-overlay.horizontal .split-badge button,
+  .split-overlay.horizontal .split-badge .split-btn {
+    padding: 5px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+/* =========================================================
+   3. Badges J1 y J2 cerca de la línea divisoria central
+   ========================================================= */
+body.split-horiz-hud #card-p2 {
+  top: auto !important;
+  bottom: calc(50% + 10px) !important;
+}
+
+body.split-horiz-hud #card-p1 {
+  bottom: auto !important;
+  top: calc(50% + 10px) !important;
+}

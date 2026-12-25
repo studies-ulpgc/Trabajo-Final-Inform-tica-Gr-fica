@@ -152,8 +152,13 @@ function getSplitPose(player, camMode, cenitalRot = false) {
       target: new THREE.Vector3(0, 0.2, 0),
     };
   }
+  const isPortraitMobile = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
   return {
-    pos: new THREE.Vector3(0, 2.85, sign * (TABLE_DEPTH / 2 + 3.65)),
+    pos: new THREE.Vector3(
+      0,
+      isPortraitMobile ? 3.55 : 2.85,
+      sign * (TABLE_DEPTH / 2 + (isPortraitMobile ? 5.2 : 3.65))
+    ),
     target: new THREE.Vector3(0, 0.25, -sign * 0.8),
   };
 }
@@ -911,8 +916,13 @@ export const pingPongGame = {
   getShotCameraCoords() {
     const isP2View = onlineState.active && onlineState.playerNum === 2;
     const sign = isP2View ? -1 : 1;
+    const isPortraitMobile = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
     return {
-      targetPos: new THREE.Vector3(0, 2.75, sign * (TABLE_DEPTH / 2 + 3.55)),
+      targetPos: new THREE.Vector3(
+        0,
+        isPortraitMobile ? 3.5 : 2.75,
+        sign * (TABLE_DEPTH / 2 + (isPortraitMobile ? 5.1 : 3.55))
+      ),
       lookAtPos: new THREE.Vector3(0, 0.25, -sign * 0.8),
     };
   },

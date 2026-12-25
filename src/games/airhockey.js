@@ -83,6 +83,8 @@ let lastHitSoundTime = 0;
 let lastWallSoundTime = 0;
 let prevPuckVx = 0;
 let prevPuckVz = 0;
+let cornerStuckTime = 0;
+let aiRetreatTimer = 0;
 let victoryOrbitAngle = 0;
 
 // Raycasting y punteros táctiles/ratón
@@ -483,6 +485,8 @@ function syncKinematicBody(mesh, pos) {
 
 function resetPuck(serveToPlayer = 0) {
   if (!puckMesh) return;
+  cornerStuckTime = 0;
+  aiRetreatTimer = 0;
   const xOffset = serveToPlayer === 1 ? -0.9 : serveToPlayer === 2 ? 0.9 : 0;
   puckMesh.position.set(xOffset, PUCK_HEIGHT / 2 + 0.005, 0);
   remotePuckTarget.copy(puckMesh.position);
@@ -586,6 +590,38 @@ function updateBotAI(dt) {
   const puckVel = body ? body.getLinearVelocity() : null;
   const vx = puckVel ? puckVel.x() : 0;
   const vz = puckVel ? puckVel.z() : 0;
+
+  // Detección de atasco en esquina/banda: retroceder hacia la portería para liberar el disco
+  if (aiRetreatTimer > 0) {
+    aiRetreatTimer = Math.max(0, aiRetreatTimer - dt);
+    const retreatX = TABLE_WIDTH / 2 - 1.2;
+    const dx = retreatX - p2Pos.x;
+    const dz = 0 - p2Pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0.01) {
+      const step = Math.min(dist, cfg.speed * dt);
+      p2Pos.x += (dx / dist) * step;
+      p2Pos.z += (dz / dist) * step;
+    }
+    return;
+  }
+
+  const nearWall =
+    Math.abs(puckZ) > TABLE_DEPTH / 2 - PUCK_RADIUS - 0.55 ||
+    puckX > TABLE_WIDTH / 2 - PUCK_RADIUS - 0.55;
+  const nearMallet = Math.hypot(puckX - p2Pos.x, puckZ - p2Pos.z) < PADDLE_RADIUS + PUCK_RADIUS + 0.38;
+  const slowPuck = Math.hypot(vx, vz) < 1.15;
+
+  if (puckX > 0.3 && nearWall && nearMallet && slowPuck) {
+    cornerStuckTime += dt;
+    if (cornerStuckTime >= 1.15) {
+      aiRetreatTimer = 0.75;
+      cornerStuckTime = 0;
+      return;
+    }
+  } else {
+    cornerStuckTime = Math.max(0, cornerStuckTime - dt * 2);
+  }
 
   let targetX = TABLE_WIDTH / 2 - 0.85;
   let targetZ = 0;
