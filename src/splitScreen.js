@@ -12,9 +12,103 @@ export const splitState = {
   pipP1: false,
   pipP2: false,
   unified: false,
+  orbitYawP1: 0,
+  orbitYawP2: 0,
+  orbitPitchP1: 0.65,
+  orbitPitchP2: 0.65,
 };
 
 let bound = false;
+
+let orbitBound = false;
+let lastOrbitMid = { 1: null, 2: null };
+
+function bindSplitOrbitListeners(ctx) {
+  if (orbitBound || !ctx?.renderer?.domElement) return;
+  orbitBound = true;
+  const dom = ctx.renderer.domElement;
+
+  const getPlayerForTouch = (touch, rect) => {
+    const horiz = isHorizontalSplit(ctx);
+    if (horiz) return touch.clientY >= rect.top + rect.height / 2 ? 1 : 2;
+    return touch.clientX < rect.left + rect.width / 2 ? 1 : 2;
+  };
+
+  dom.addEventListener("touchmove", (e) => {
+    if (e.touches.length < 2) {
+      lastOrbitMid[1] = null;
+      lastOrbitMid[2] = null;
+      return;
+    }
+    const rect = dom.getBoundingClientRect();
+    const byPlayer = { 1: [], 2: [] };
+    for (const t of e.touches) {
+      byPlayer[getPlayerForTouch(t, rect)].push(t);
+    }
+
+    [1, 2].forEach((p) => {
+      const list = byPlayer[p];
+      const modeKey = p === 1 ? "camModeP1" : "camModeP2";
+      if (list.length < 2 || splitState[modeKey] !== 3) {
+        lastOrbitMid[p] = null;
+        return;
+      }
+      const midX = (list[0].clientX + list[1].clientX) / 2;
+      const midY = (list[0].clientY + list[1].clientY) / 2;
+      if (lastOrbitMid[p]) {
+        const dx = midX - lastOrbitMid[p].x;
+        const dy = midY - lastOrbitMid[p].y;
+        const yawKey = p === 1 ? "orbitYawP1" : "orbitYawP2";
+        const pitchKey = p === 1 ? "orbitPitchP1" : "orbitPitchP2";
+        const dir = p === 2 && isHorizontalSplit(ctx) ? -1 : 1;
+        splitState[yawKey] -= dx * 0.008 * dir;
+        splitState[pitchKey] = THREE.MathUtils.clamp(splitState[pitchKey] + dy * 0.006 * dir, 0.25, 1.35);
+      }
+      lastOrbitMid[p] = { x: midX, y: midY };
+    });
+  }, { passive: true });
+
+  dom.addEventListener("touchend", () => {
+    lastOrbitMid[1] = null;
+    lastOrbitMid[2] = null;
+  }, { passive: true });
+
+  // Soporte de ratón en PC para orbitar Libre 3D en cada mitad del split
+  let activeMousePlayer = null;
+  let lastMousePos = null;
+
+  dom.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const rect = dom.getBoundingClientRect();
+    const horiz = isHorizontalSplit(ctx);
+    const p = horiz
+      ? (e.clientY >= rect.top + rect.height / 2 ? 1 : 2)
+      : (e.clientX < rect.left + rect.width / 2 ? 1 : 2);
+    const modeKey = p === 1 ? "camModeP1" : "camModeP2";
+    if (splitState[modeKey] !== 3) return;
+
+    activeMousePlayer = p;
+    lastMousePos = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!activeMousePlayer || e.pointerType !== "mouse") return;
+    const dx = e.clientX - lastMousePos.x;
+    const dy = e.clientY - lastMousePos.y;
+    const yawKey = activeMousePlayer === 1 ? "orbitYawP1" : "orbitYawP2";
+    const pitchKey = activeMousePlayer === 1 ? "orbitPitchP1" : "orbitPitchP2";
+    const dir = activeMousePlayer === 2 && isHorizontalSplit(ctx) ? -1 : 1;
+
+    splitState[yawKey] -= dx * 0.008 * dir;
+    splitState[pitchKey] = THREE.MathUtils.clamp(splitState[pitchKey] + dy * 0.006 * dir, 0.25, 1.35);
+    lastMousePos = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener("pointerup", () => {
+    activeMousePlayer = null;
+    lastMousePos = null;
+  });
+}
 
 export function resetSplitState() {
   splitState.camModeP1 = 1;
@@ -24,6 +118,10 @@ export function resetSplitState() {
   splitState.pipP1 = false;
   splitState.pipP2 = false;
   splitState.unified = false;
+  splitState.orbitYawP1 = 0;
+  splitState.orbitYawP2 = 0;
+  splitState.orbitPitchP1 = 0.65;
+  splitState.orbitPitchP2 = 0.65;
 }
 
 export function isHorizontalSplit(ctx) {
@@ -140,6 +238,8 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
 
   const showInMatch = !!(enabledForMatch && ctx && !ctx.getIsARSession() && !ctx.isStartModalOpen());
   const splitNow = showInMatch && !splitState.unified;
+
+  bindSplitOrbitListeners(ctx);
 
   if (hudBottom) {
     hudBottom.classList.toggle("hidden", splitNow);

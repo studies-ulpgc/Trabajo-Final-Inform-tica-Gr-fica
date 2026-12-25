@@ -9,6 +9,7 @@ import {
   hideSplitOverlay,
   renderSplitView,
   getSplitPointerTarget,
+  splitState,
 } from "../splitScreen.js";
 import {
   playAirHockeyPaddleHitSound,
@@ -151,8 +152,15 @@ function getSplitPose(player, camMode, cenitalRot = false) {
     };
   }
   if (camMode === 3) {
+    const yaw = (player === 1 ? splitState.orbitYawP1 : splitState.orbitYawP2) + (player === 2 ? Math.PI : 0);
+    const pitch = player === 1 ? splitState.orbitPitchP1 : splitState.orbitPitchP2;
+    const dist = 10.5;
     return {
-      pos: new THREE.Vector3(sign * 4.8, 6.2, -sign * 6.8),
+      pos: new THREE.Vector3(
+        -Math.cos(yaw) * Math.cos(pitch) * dist,
+        Math.sin(pitch) * dist,
+        Math.sin(yaw) * Math.cos(pitch) * dist
+      ),
       target: new THREE.Vector3(0, 0, 0),
     };
   }

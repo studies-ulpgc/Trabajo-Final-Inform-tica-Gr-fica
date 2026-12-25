@@ -716,6 +716,7 @@ const HELP_CONTENT = {
       "<strong>↓ Frenar / ✕</strong>: Bajar potencia o cancelar el tiro mientras cargas.",
       "<strong>⚡ Turbo</strong>: Activa o desactiva la cámara rápida durante tu turno.",
       "<strong>Modo AR</strong>: Apunta al suelo o mesa y toca la pantalla para colocar el billar.",
+      "<strong>Vista Libre 3D</strong>: Usa <strong>1 dedo</strong> para rotar la cámara (2 dedos para zoom/pan).",
     ],
     rules: [
       "<strong>Objetivo</strong>: Mete todas tus bolas (Lisas 1–7 o Rayadas 9–15) y por último la <strong>Bola 8</strong>.",
@@ -755,6 +756,7 @@ const HELP_CONTENT = {
       "<strong>▲ / ▼</strong>: Subir o bajar la elevación del arco.",
       "<strong>Mantener 🎯 TIRO</strong>: Cargar potencia y soltar para lanzar.",
       "<strong>↓ Frenar / ✕</strong>: Reducir potencia o cancelar el lanzamiento.",
+      "<strong>Vista Libre 3D</strong>: Usa <strong>1 dedo</strong> para rotar la cámara (2 dedos para zoom/pan).",
     ],
     rules: [
       "<strong>Objetivo</strong>: Elimina los 6 vasos del rival. Si aciertas, vuelves a tirar.",
