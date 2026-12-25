@@ -944,6 +944,7 @@ export const cupPongGame = {
     aimPitch = DEFAULT_PITCH;
 
     document.querySelector(".pocketed-dropdown-wrapper")?.classList.add("hidden");
+    document.getElementById("mobile-aim-pad")?.classList.add("dpad-mode");
     document.getElementById("btn-aim-up")?.classList.remove("hidden");
     document.getElementById("btn-aim-down")?.classList.remove("hidden");
 
@@ -1330,6 +1331,7 @@ export const cupPongGame = {
 
   destroy() {
     document.querySelector(".pocketed-dropdown-wrapper")?.classList.remove("hidden");
+    document.getElementById("mobile-aim-pad")?.classList.remove("dpad-mode");
     document.getElementById("btn-aim-up")?.classList.add("hidden");
     document.getElementById("btn-aim-down")?.classList.add("hidden");
     splashParticles.forEach((p) => ctx.worldGroup.remove(p.mesh));

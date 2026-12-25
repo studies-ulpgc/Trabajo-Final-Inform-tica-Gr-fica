@@ -170,24 +170,22 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
 
       const p1Pip = document.getElementById("btn-split-p1-pip");
       const p2Pip = document.getElementById("btn-split-p2-pip");
-      if (p1Pip) {
-        p1Pip.textContent = splitState.pipP1 ? "PiP: Cenital" : "PiP: Off";
-        p1Pip.classList.toggle("active", splitState.pipP1);
-      }
-      if (p2Pip) {
-        p2Pip.textContent = splitState.pipP2 ? "PiP: Cenital" : "PiP: Off";
-        p2Pip.classList.toggle("active", splitState.pipP2);
-      }
+      p1Pip?.classList.add("hidden");
+      p2Pip?.classList.add("hidden");
 
-      const showUnify = splitState.camModeP1 !== 1 || splitState.camModeP2 !== 1;
+      const showUnify = !horiz && (splitState.camModeP1 !== 1 || splitState.camModeP2 !== 1);
       document.getElementById("btn-split-p1-unify")?.classList.toggle("hidden", !showUnify);
       document.getElementById("btn-split-p2-unify")?.classList.toggle("hidden", !showUnify);
     }
   }
 
+  document.body.classList.toggle("split-horiz-hud", !!(splitNow && isHorizontalSplit(ctx)));
+
   if (toggleBtn) {
+    const horiz = isHorizontalSplit(ctx);
     const canUnify =
       showInMatch &&
+      !horiz &&
       (splitState.unified ||
         splitState.camModeP1 !== 1 ||
         splitState.camModeP2 !== 1 ||
@@ -198,6 +196,7 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
 }
 
 export function hideSplitOverlay() {
+  document.body.classList.remove("split-horiz-hud");
   document.getElementById("split-overlay")?.classList.add("hidden");
   document.getElementById("btn-split-toggle")?.classList.add("hidden");
   document.getElementById("hud-bottom")?.classList.remove("hidden");
