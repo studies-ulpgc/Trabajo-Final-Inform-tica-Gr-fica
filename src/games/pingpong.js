@@ -153,8 +153,8 @@ function getSplitPose(player, camMode, cenitalRot = false) {
     };
   }
   return {
-    pos: new THREE.Vector3(0, 2.35, sign * (TABLE_DEPTH / 2 + 2.55)),
-    target: new THREE.Vector3(0, 0.25, -sign * 1.1),
+    pos: new THREE.Vector3(0, 2.85, sign * (TABLE_DEPTH / 2 + 3.65)),
+    target: new THREE.Vector3(0, 0.25, -sign * 0.8),
   };
 }
 
@@ -496,11 +496,13 @@ function checkPaddleHit(player, paddlePos, paddleVel) {
       ? (DIFF_SETTINGS[botDifficulty]?.returnSpeed || 7.6)
       : 8.1) * fastMult;
 
-    // La altura Y de la pala regula el arco: más abajo -> arco más alto; más arriba -> golpe más tenso
+    // La altura Y de la pala regula el arco; el ángulo lateral devuelve siempre hacia el centro/mesa
     const heightRatio = THREE.MathUtils.clamp((paddlePos.y - 0.26) / 1.25, 0, 1);
-    const vy = THREE.MathUtils.lerp(4.4, 2.7, heightRatio);
-    const offsetVx = (ballMesh.position.x - paddlePos.x) * 3.5 + paddleVel.x * 0.28;
-    const vx = THREE.MathUtils.clamp(offsetVx, -3.4, 3.4);
+    const vy = THREE.MathUtils.lerp(4.3, 2.8, heightRatio);
+    const hitOffset = THREE.MathUtils.clamp((ballMesh.position.x - paddlePos.x) / (PADDLE_RADIUS + BALL_RADIUS), -1, 1);
+    const inwardPull = -ballMesh.position.x * 0.58;
+    const rawVx = inwardPull + hitOffset * 2.35 + paddleVel.x * 0.14;
+    const vx = THREE.MathUtils.clamp(rawVx, -2.7, 2.7);
     const vz = dirZ * speedBase;
 
     body.setLinearVelocity(new AmmoLib.btVector3(vx, vy, vz));
@@ -564,11 +566,10 @@ function updateBotPaddle(dt) {
   if (!ballMesh || gameOver) return;
 
   if (mode === "practice") {
-    // En práctica, el rival devuelve todo siempre para mantener la racha
+    // En práctica, el rival solo se mueve lateralmente y devuelve todo siempre
     const targetX = THREE.MathUtils.clamp(ballMesh.position.x, -TABLE_WIDTH / 2, TABLE_WIDTH / 2);
-    const targetY = THREE.MathUtils.clamp(ballMesh.position.y, 0.35, 1.35);
     p2Pos.x = THREE.MathUtils.lerp(p2Pos.x, targetX, Math.min(1, dt * 18));
-    p2Pos.y = THREE.MathUtils.lerp(p2Pos.y, targetY, Math.min(1, dt * 18));
+    p2Pos.y = 0.72;
 
     const body = ballMesh.userData.physicsBody;
     const vel = body ? body.getLinearVelocity() : null;
@@ -588,17 +589,14 @@ function updateBotPaddle(dt) {
   const cfg = DIFF_SETTINGS[botDifficulty] || DIFF_SETTINGS.medium;
 
   const targetX = ballMesh.position.x + Math.sin(performance.now() * 0.004) * cfg.errorXY;
-  const targetY = THREE.MathUtils.clamp(ballMesh.position.y, 0.35, 1.35);
-  const clamped = clampPaddleXY(targetX, targetY);
+  const clamped = clampPaddleXY(targetX, 0.72);
 
   const dx = clamped.x - p2Pos.x;
-  const dy = clamped.y - p2Pos.y;
-  const dist = Math.hypot(dx, dy);
-  if (dist > 0.001) {
-    const step = Math.min(dist, cfg.trackSpeed * dt);
-    p2Pos.x += (dx / dist) * step;
-    p2Pos.y += (dy / dist) * step;
+  if (Math.abs(dx) > 0.001) {
+    const step = Math.min(Math.abs(dx), cfg.trackSpeed * dt);
+    p2Pos.x += Math.sign(dx) * step;
   }
+  p2Pos.y = 0.72;
 }
 
 function awardPoint(scorer, reasonText) {
@@ -905,14 +903,14 @@ export const pingPongGame = {
     const isP2View = onlineState.active && onlineState.playerNum === 2;
     const sign = isP2View ? -1 : 1;
     return {
-      targetPos: new THREE.Vector3(0, 2.35, sign * (TABLE_DEPTH / 2 + 2.55)),
-      lookAtPos: new THREE.Vector3(0, 0.25, -sign * 1.1),
+      targetPos: new THREE.Vector3(0, 2.75, sign * (TABLE_DEPTH / 2 + 3.55)),
+      lookAtPos: new THREE.Vector3(0, 0.25, -sign * 0.8),
     };
   },
 
   updatePipCamera(pipCamera, pipMode, pipRotated, labelEl) {
     if (labelEl) {
-      labelEl.textContent = pipMode === 1 ? "Vista Cenital" : "Vista Red";
+      labelEl.textContent = pipMode === 1 ? "Vista Cenital" : "Vista Tiro";
     }
 
     if (pipMode === 1) {
@@ -933,10 +931,9 @@ export const pingPongGame = {
       pipCamera.lookAt(localLookAt.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
     } else if (pipMode === 2) {
       pipCamera.up.set(0, 1, 0);
-      const localCamPos = new THREE.Vector3(3.1, 1.4, 0.4);
-      const localLookAt = ballMesh ? ballMesh.position.clone() : new THREE.Vector3(0, 0.3, 0);
-      pipCamera.position.copy(localCamPos).applyMatrix4(ctx.worldGroup.matrixWorld);
-      pipCamera.lookAt(localLookAt.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
+      const { targetPos, lookAtPos } = this.getShotCameraCoords();
+      pipCamera.position.copy(targetPos).applyMatrix4(ctx.worldGroup.matrixWorld);
+      pipCamera.lookAt(lookAtPos.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
     }
   },
 

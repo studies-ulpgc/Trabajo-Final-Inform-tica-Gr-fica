@@ -26,6 +26,7 @@ const MIN_PITCH = THREE.MathUtils.degToRad(22);
 const MAX_PITCH = THREE.MathUtils.degToRad(68);
 const DEFAULT_PITCH = THREE.MathUtils.degToRad(42);
 const ARC_POINTS = 20;
+const INITIAL_POWER = 0.08;
 
 const DIFF_SETTINGS = {
   easy: { yawErrorRad: 0.14, pitchErrorRad: 0.09, powerJitter: 0.13 },
@@ -388,7 +389,7 @@ function updatePredictiveArc() {
   if (!showArc) return;
 
   const origin = getLaunchOrigin(turn);
-  const activePower = isCharging ? power : remotePower > 0 ? remotePower : 0.52;
+  const activePower = isCharging ? power : remotePower > 0 ? remotePower : INITIAL_POWER;
   const speed = MIN_SPEED + activePower * (MAX_SPEED - MIN_SPEED);
   const vx = Math.cos(aimPitch) * Math.cos(aimYaw) * speed;
   const vy = Math.sin(aimPitch) * speed;
@@ -1007,7 +1008,7 @@ export const cupPongGame = {
 
   updatePipCamera(pipCamera, pipMode, pipRotated, labelEl) {
     if (labelEl) {
-      labelEl.textContent = pipMode === 1 ? "Vista Cenital" : "Vista Vasos";
+      labelEl.textContent = pipMode === 1 ? "Vista Cenital" : "Vista Tiro";
     }
 
     if (pipMode === 1) {
@@ -1028,11 +1029,9 @@ export const cupPongGame = {
       pipCamera.lookAt(localLookAt.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
     } else if (pipMode === 2) {
       pipCamera.up.set(0, 1, 0);
-      const targetSide = mode === "practice" ? 1 : turn === 1 ? 1 : -1;
-      const localCamPos = new THREE.Vector3(targetSide * 1.1, 2.2, 2.6);
-      const localLookAt = new THREE.Vector3(targetSide * 2.9, 0.25, 0);
-      pipCamera.position.copy(localCamPos).applyMatrix4(ctx.worldGroup.matrixWorld);
-      pipCamera.lookAt(localLookAt.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
+      const { targetPos, lookAtPos } = this.getShotCameraCoords();
+      pipCamera.position.copy(targetPos).applyMatrix4(ctx.worldGroup.matrixWorld);
+      pipCamera.lookAt(lookAtPos.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
     }
   },
 
@@ -1195,7 +1194,7 @@ export const cupPongGame = {
     ) {
       e.preventDefault();
       isCharging = true;
-      power = 0.06;
+      power = INITIAL_POWER;
     }
   },
 
@@ -1212,7 +1211,7 @@ export const cupPongGame = {
   onTouchShootStart() {
     if (canLocalPlayerAct() && !isBallInFlight && !isCharging) {
       isCharging = true;
-      power = 0.06;
+      power = INITIAL_POWER;
     }
   },
 

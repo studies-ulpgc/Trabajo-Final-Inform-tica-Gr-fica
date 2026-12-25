@@ -53,6 +53,8 @@ let ctx = null;
 let mode = "pvp"; // "practice" | "pvp" | "bot"
 let botDifficulty = "medium";
 let scores = { 1: 0, 2: 0 };
+let rallyCount = 0;
+let bestRally = 0;
 let gameOver = false;
 let winner = null;
 let goalCooldown = 0;
@@ -152,7 +154,7 @@ function getSplitPose(player, camMode, cenitalRot = false) {
     };
   }
   return {
-    pos: new THREE.Vector3(sign * 7.6, 5.4, 0),
+    pos: new THREE.Vector3(sign * 9.2, 6.4, 0),
     target: new THREE.Vector3(0, 0, 0),
   };
 }
@@ -509,7 +511,7 @@ function resetPaddles() {
   if (paddle2) syncKinematicBody(paddle2, p2Pos);
 }
 
-function resolvePaddlePuckCollision(paddlePos, paddleVel) {
+function resolvePaddlePuckCollision(paddlePos, paddleVel, playerNum = 1) {
   if (!puckMesh || !puckMesh.userData.physicsBody) return;
   const body = puckMesh.userData.physicsBody;
 
@@ -545,6 +547,11 @@ function resolvePaddlePuckCollision(paddlePos, paddleVel) {
     let newVx = curVel.x() + impulse * nx;
     let newVz = curVel.z() + impulse * nz;
 
+    // En práctica, asegurar que el mazo rojo devuelva con fuerza hacia J1
+    if (mode === "practice" && playerNum === 2) {
+      newVx = -Math.max(7.2, Math.abs(newVx));
+    }
+
     // Limitar velocidad máxima
     const maxSpd = getMaxPuckSpeed();
     const speed = Math.hypot(newVx, newVz);
@@ -560,12 +567,37 @@ function resolvePaddlePuckCollision(paddlePos, paddleVel) {
     if (now - lastHitSoundTime > 55) {
       playAirHockeyPaddleHitSound(Math.min(1, speed / 12));
       lastHitSoundTime = now;
+      if (mode === "practice" && playerNum === 1) {
+        rallyCount += 1;
+        if (rallyCount > bestRally) bestRally = rallyCount;
+        updateHUD(`Práctica · Toques: ${rallyCount} (Récord: ${bestRally})`);
+      }
     }
   }
 }
 
 function updateBotAI(dt) {
-  if (!puckMesh || mode !== "bot" || gameOver) return;
+  if (!puckMesh || gameOver) return;
+
+  if (mode === "practice") {
+    // En Práctica el mazo rojo nunca falla: intercepta y devuelve siempre el disco
+    const body = puckMesh.userData.physicsBody;
+    const vel = body ? body.getLinearVelocity() : null;
+    const vz = vel ? vel.z() : 0;
+    const targetZ = THREE.MathUtils.clamp(
+      puckMesh.position.z + vz * 0.04,
+      -TABLE_DEPTH / 2 + PADDLE_RADIUS + 0.14,
+      TABLE_DEPTH / 2 - PADDLE_RADIUS - 0.14
+    );
+    const targetX = puckMesh.position.x > 0.2
+      ? THREE.MathUtils.clamp(puckMesh.position.x + 0.25, PADDLE_RADIUS + 0.1, TABLE_WIDTH / 2 - PADDLE_RADIUS - 0.12)
+      : TABLE_WIDTH / 2 - 0.85;
+    p2Pos.x = THREE.MathUtils.lerp(p2Pos.x, targetX, Math.min(1, dt * 16));
+    p2Pos.z = THREE.MathUtils.lerp(p2Pos.z, targetZ, Math.min(1, dt * 24));
+    return;
+  }
+
+  if (mode !== "bot") return;
   const cfg = DIFF_SETTINGS[botDifficulty] || DIFF_SETTINGS.medium;
 
   const puckX = puckMesh.position.x;
@@ -721,16 +753,13 @@ function checkGoals() {
   playAirHockeyGoalHornSound();
   goalCooldown = 1.1;
   if (mode === "practice") {
-    scores[1] += 1;
-    playApplauseSound();
-    updateHUD("¡Gol en Práctica!");
-    ctx.showWiiAnnouncement({
-      title: "¡GOL!",
-      sub: "Modo Práctica",
-      type: "p1",
-      badgeText: "★",
-    });
-    resetPuck(0);
+    if (px < -TABLE_WIDTH / 2 - PUCK_RADIUS * 0.4) {
+      goalCooldown = 0.9;
+      rallyCount = 0;
+      playAwwSound();
+      updateHUD(`Práctica · Récord: ${bestRally}`);
+      resetPuck(0);
+    }
     return;
   }
 
@@ -833,10 +862,10 @@ function updateHUD(customBanner = null) {
   const s1 = document.getElementById("sub-p1");
   if (b1) {
     b1.className = "group-badge score-p1";
-    b1.textContent = String(scores[1]);
+    b1.textContent = isPractice ? String(rallyCount) : String(scores[1]);
   }
   if (s1) {
-    s1.textContent = isPractice ? `Goles: ${scores[1]}` : `Goles · Meta: ${getWinScore()}`;
+    s1.textContent = isPractice ? `Récord: ${bestRally}` : `Goles · Meta: ${getWinScore()}`;
   }
 
   const b2 = document.getElementById("badge-p2");
@@ -898,12 +927,13 @@ export const airHockeyGame = {
     mode = newMode || "pvp";
     botDifficulty = newDiff || "medium";
     scores = { 1: 0, 2: 0 };
+    rallyCount = 0;
     gameOver = false;
     winner = null;
     goalCooldown = 0;
 
     if (paddle2) {
-      paddle2.visible = mode !== "practice";
+      paddle2.visible = true;
     }
     resetPaddles();
     resetPuck(0);
@@ -928,14 +958,14 @@ export const airHockeyGame = {
     const isP2View = onlineState.active && onlineState.playerNum === 2;
     const sign = isP2View ? 1 : -1;
     return {
-      targetPos: new THREE.Vector3(sign * 7.6, 5.4, 0),
+      targetPos: new THREE.Vector3(sign * 9.0, 6.2, 0),
       lookAtPos: new THREE.Vector3(0, 0, 0),
     };
   },
 
   updatePipCamera(pipCamera, pipMode, pipRotated, labelEl) {
     if (labelEl) {
-      labelEl.textContent = pipMode === 1 ? "Vista Cenital" : "Seguimiento Disco";
+      labelEl.textContent = pipMode === 1 ? "Vista Cenital" : "Vista Tiro";
     }
 
     if (pipMode === 1) {
@@ -954,12 +984,11 @@ export const airHockeyGame = {
       pipCamera.position.copy(localCamPos).applyMatrix4(ctx.worldGroup.matrixWorld);
       pipCamera.up.copy(localUp.clone().transformDirection(ctx.worldGroup.matrixWorld));
       pipCamera.lookAt(localLookAt.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
-    } else if (pipMode === 2 && puckMesh) {
+    } else if (pipMode === 2) {
       pipCamera.up.set(0, 1, 0);
-      const localCamPos = new THREE.Vector3(puckMesh.position.x * 0.6, 2.6, 3.6);
-      const localLookAt = puckMesh.position.clone();
-      pipCamera.position.copy(localCamPos).applyMatrix4(ctx.worldGroup.matrixWorld);
-      pipCamera.lookAt(localLookAt.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
+      const { targetPos, lookAtPos } = this.getShotCameraCoords();
+      pipCamera.position.copy(targetPos).applyMatrix4(ctx.worldGroup.matrixWorld);
+      pipCamera.lookAt(lookAtPos.clone().applyMatrix4(ctx.worldGroup.matrixWorld));
     }
   },
 
@@ -988,7 +1017,7 @@ export const airHockeyGame = {
       const isClientOnline = onlineState.active && !onlineState.isHost;
 
       if (!isClientOnline) {
-        if (mode === "bot") {
+        if (mode === "bot" || mode === "practice") {
           updateBotAI(rawDt);
         }
 
@@ -999,14 +1028,12 @@ export const airHockeyGame = {
         p2Prev.copy(p2Pos);
 
         if (paddle1) syncKinematicBody(paddle1, p1Pos);
-        if (paddle2 && mode !== "practice") syncKinematicBody(paddle2, p2Pos);
+        if (paddle2) syncKinematicBody(paddle2, p2Pos);
 
         updatePhysics(rawDt);
 
-        resolvePaddlePuckCollision(p1Pos, p1Vel);
-        if (mode !== "practice") {
-          resolvePaddlePuckCollision(p2Pos, p2Vel);
-        }
+        resolvePaddlePuckCollision(p1Pos, p1Vel, 1);
+        resolvePaddlePuckCollision(p2Pos, p2Vel, 2);
 
         // Mantener disco dentro de límites verticales y detectar rebote en bandas
         if (puckMesh) {

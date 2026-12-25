@@ -1085,7 +1085,7 @@ canvas {
 /* Ajuste responsivo para pantallas medianas y móvil (PC > 900px queda intacto) */
 @media (max-width: 900px) {
   #hud-top {
-    top: 4px;
+    top: 2px;
     left: 6px;
     right: 6px;
     transform: none;
@@ -1093,7 +1093,7 @@ canvas {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto;
-    gap: 4px;
+    gap: 2px;
     align-items: center;
   }
 
@@ -1115,14 +1115,14 @@ canvas {
     flex-direction: row;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 3px;
   }
 
   .player-card {
     min-width: 0;
     max-width: 100%;
-    padding: 5px 10px;
-    gap: 7px;
+    padding: 4px 8px;
+    gap: 5px;
   }
 
   .group-badge {
@@ -1155,11 +1155,11 @@ canvas {
   }
 
   #hud-actions {
-    top: 72px;
+    top: 58px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    gap: 6px;
+    gap: 5px;
   }
 
   .icon-btn {
@@ -1432,16 +1432,19 @@ body.split-horiz-hud #hud-top {
 }
 body.split-horiz-hud #card-p2 {
   position: fixed;
-  top: 44px;
-  left: 50%;
-  transform: translateX(-50%) rotate(180deg);
+  bottom: calc(50% + 8px);
+  right: 8px;
+  top: auto;
+  left: auto;
+  transform: rotate(180deg);
   pointer-events: auto;
 }
 body.split-horiz-hud #card-p1 {
   position: fixed;
-  bottom: 44px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(50% + 8px);
+  left: 8px;
+  bottom: auto;
+  transform: none;
   pointer-events: auto;
 }
 body.split-horiz-hud .hud-center {
