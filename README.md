@@ -92,8 +92,8 @@ Selector unificado de los cuatro juegos con estética inspirada en *Wii Sports* 
   <img src="./readme_media/capturas/01_menu.png" alt="Menú Principal" width="750" />
 </div>
 
-### 4.2. Air Hockey (PvP / IA)
-Mesa de aire 3D con colisiones rápidas, modo pantalla dividida local e IA con lógica anti-atasco en esquinas.
+### 4.2. Air Hockey (PvP)
+Mesa de aire 3D con colisiones rápidas, modo pantalla dividida local.
 
 <div align="center">
   <img src="./readme_media/capturas/02_airhockey.png" alt="Air Hockey" width="750" />
@@ -103,7 +103,10 @@ Mesa de aire 3D con colisiones rápidas, modo pantalla dividida local e IA con l
 Simulación de peloteo con cámara dinámica adaptada tanto a escritorio como a móvil y tablet en vertical.
 
 <div align="center">
-  <img src="./readme_media/capturas/03_pingpong.png" alt="Ping-Pong" width="750" />
+  <img src="./readme_media/capturas/03_pingpong_PC.png" alt="Ping-Pong" width="750" />
+</div>
+<div align="center">
+  <img src="./readme_media/capturas/03_pingpong_móvil.png" alt="Ping-Pong" width="750" />
 </div>
 
 ### 4.4. Cup Pong 3D
@@ -125,6 +128,13 @@ Panel de configuración que permite modificar manualmente los parámetros y regl
 
 <div align="center">
   <img src="./readme_media/capturas/06_reglas.png" alt="Reglas Manuales" width="750" />
+</div>
+
+### 4.7. Modo AR
+Tablero disponible en AR en todos los juegos, en este ejemplo se mostrará el billar.
+
+<div align="center">
+  <img src="./readme_media/capturas/07_ar.png" alt="Augmented Reality" width="750" />
 </div>
 
 ---

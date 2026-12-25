@@ -117,10 +117,8 @@ function canLocalPlayerAct() {
 function canUseTurbo() {
   if (gameOver || ctx.getIsPaused() || ctx.isStartModalOpen()) return false;
   if (ctx.getIsARSession() && !ctx.getArPlaced()) return false;
+  if (onlineState.active) return false;
   if (mode === "bot") return true;
-  if (onlineState.active && (!onlineState.connected || turn !== onlineState.playerNum)) {
-    return false;
-  }
   return true;
 }
 
@@ -760,6 +758,7 @@ function finishTurn() {
       type: "cp_state",
       turn,
       scoredIds: cups.filter((c) => c.scored).map((c) => c.id),
+      cupPositions: cups.map((c) => ({ id: c.id, x: c.x, z: c.z })),
       gameOver,
       winner,
       banner,
@@ -1310,6 +1309,26 @@ export const cupPongGame = {
         if (!ctx.getIsARSession() && ctx.getCameraMode() === 1) {
           ctx.setCameraMode(1);
         }
+      }
+      if (Array.isArray(msg.cupPositions)) {
+        const posMap = new Map(msg.cupPositions.map((p) => [p.id, p]));
+        cups.forEach((c) => {
+          const p = posMap.get(c.id);
+          if (!p || c.scored) return;
+          if (c.x !== p.x || c.z !== p.z) {
+            c.x = p.x;
+            c.z = p.z;
+            c.mesh.position.set(p.x, 0, p.z);
+            const body = c.mesh.userData.physicsBody;
+            if (body) {
+              const t = new AmmoLib.btTransform();
+              t.setIdentity();
+              t.setOrigin(new AmmoLib.btVector3(p.x, 0, p.z));
+              body.setWorldTransform(t);
+              body.activate();
+            }
+          }
+        });
       }
     } else if (msg.type === "restart") {
       this.restart("pvp");

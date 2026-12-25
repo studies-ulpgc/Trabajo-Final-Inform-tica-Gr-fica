@@ -1017,7 +1017,10 @@ export const airHockeyGame = {
 
       const localCamPos = new THREE.Vector3(0, localHeight, 0);
       const localLookAt = new THREE.Vector3(0, 0, 0);
-      const localUp = pipRotated ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
+      const isP2View = onlineState.active && onlineState.playerNum === 2;
+      const localUp = pipRotated
+        ? new THREE.Vector3(isP2View ? -1 : 1, 0, 0)
+        : new THREE.Vector3(0, 0, isP2View ? 1 : -1);
 
       pipCamera.position.copy(localCamPos).applyMatrix4(ctx.worldGroup.matrixWorld);
       pipCamera.up.copy(localUp.clone().transformDirection(ctx.worldGroup.matrixWorld));

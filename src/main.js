@@ -509,6 +509,11 @@ function setCameraMode(mode) {
       ? new THREE.Vector3(-0.15, 13.5, 0)
       : new THREE.Vector3(0, 12.2, 0.15);
     lookAtPos = new THREE.Vector3(0, 0, 0);
+    const isP2Online = onlineState.active && onlineState.playerNum === 2;
+    const flipCenital = isP2Online && (currentGame?.id === "pingpong" || currentGame?.id === "airhockey");
+    targetPos = cenitalVertical
+      ? new THREE.Vector3(flipCenital ? 0.15 : -0.15, 13.5, 0)
+      : new THREE.Vector3(0, 12.2, flipCenital ? -0.15 : 0.15);
   } else {
     controls.enableRotate = true;
     controls.enablePan = true;
@@ -521,6 +526,7 @@ function setCameraMode(mode) {
     controls.touches = twoFingerOnly
       ? { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE }
       : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    controls.update();
     targetPos = new THREE.Vector3(0, 7.2, 8.8);
     lookAtPos = new THREE.Vector3(0, 0, 0);
   }
