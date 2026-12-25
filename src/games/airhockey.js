@@ -20,21 +20,22 @@ import {
   stopIntroMusic,
 } from "../audio.js";
 
-const TABLE_WIDTH = 9.0;
-const TABLE_DEPTH = 4.8;
-const GOAL_WIDTH = 1.75;
-const PUCK_RADIUS = 0.24;
+const TABLE_WIDTH = 11.2;
+const TABLE_DEPTH = 6.0;
+const GOAL_WIDTH = 2.05;
+const PUCK_RADIUS = 0.25;
 const PUCK_HEIGHT = 0.08;
-const PADDLE_RADIUS = 0.38;
+const PADDLE_RADIUS = 0.40;
 const PADDLE_HEIGHT = 0.18;
-const MAX_PUCK_SPEED = 16.5;
+const MAX_PUCK_SPEED = 11.5;
 
 function getWinScore() {
   return ctx?.getActiveRules?.().targetScore || 5;
 }
 
 function getMaxPuckSpeed() {
-  return ctx?.getActiveRules?.().fastSpeed ? 21.0 : MAX_PUCK_SPEED;
+  if (ctx?.getActiveRules?.().fastSpeed) return 14.5;
+  return mode === "practice" ? 10.2 : MAX_PUCK_SPEED;
 }
 
 const DIFF_SETTINGS = {
@@ -154,7 +155,7 @@ function getSplitPose(player, camMode, cenitalRot = false) {
     };
   }
   return {
-    pos: new THREE.Vector3(sign * 9.2, 6.4, 0),
+    pos: new THREE.Vector3(sign * 10.8, 7.2, 0),
     target: new THREE.Vector3(0, 0, 0),
   };
 }
@@ -547,11 +548,6 @@ function resolvePaddlePuckCollision(paddlePos, paddleVel, playerNum = 1) {
     let newVx = curVel.x() + impulse * nx;
     let newVz = curVel.z() + impulse * nz;
 
-    // En práctica, asegurar que el mazo rojo devuelva con fuerza hacia J1
-    if (mode === "practice" && playerNum === 2) {
-      newVx = -Math.max(7.2, Math.abs(newVx));
-    }
-
     // Limitar velocidad máxima
     const maxSpd = getMaxPuckSpeed();
     const speed = Math.hypot(newVx, newVz);
@@ -578,27 +574,11 @@ function resolvePaddlePuckCollision(paddlePos, paddleVel, playerNum = 1) {
 
 function updateBotAI(dt) {
   if (!puckMesh || gameOver) return;
+  if (mode !== "bot" && mode !== "practice") return;
 
-  if (mode === "practice") {
-    // En Práctica el mazo rojo nunca falla: intercepta y devuelve siempre el disco
-    const body = puckMesh.userData.physicsBody;
-    const vel = body ? body.getLinearVelocity() : null;
-    const vz = vel ? vel.z() : 0;
-    const targetZ = THREE.MathUtils.clamp(
-      puckMesh.position.z + vz * 0.04,
-      -TABLE_DEPTH / 2 + PADDLE_RADIUS + 0.14,
-      TABLE_DEPTH / 2 - PADDLE_RADIUS - 0.14
-    );
-    const targetX = puckMesh.position.x > 0.2
-      ? THREE.MathUtils.clamp(puckMesh.position.x + 0.25, PADDLE_RADIUS + 0.1, TABLE_WIDTH / 2 - PADDLE_RADIUS - 0.12)
-      : TABLE_WIDTH / 2 - 0.85;
-    p2Pos.x = THREE.MathUtils.lerp(p2Pos.x, targetX, Math.min(1, dt * 16));
-    p2Pos.z = THREE.MathUtils.lerp(p2Pos.z, targetZ, Math.min(1, dt * 24));
-    return;
-  }
-
-  if (mode !== "bot") return;
-  const cfg = DIFF_SETTINGS[botDifficulty] || DIFF_SETTINGS.medium;
+  const cfg = mode === "practice"
+    ? { speed: 3.8, attackSpeed: 4.8, errorZ: 0.32, reaction: 0.08 }
+    : (DIFF_SETTINGS[botDifficulty] || DIFF_SETTINGS.medium);
 
   const puckX = puckMesh.position.x;
   const puckZ = puckMesh.position.z;
@@ -701,14 +681,46 @@ function updateKeyboardPaddles(dt) {
 }
 
 function checkOutOfBounds() {
-  if (!puckMesh) return;
-  const limitX = TABLE_WIDTH / 2 + 0.65;
-  const limitZ = TABLE_DEPTH / 2 + 0.35;
+  if (!puckMesh || goalCooldown > 0) return;
+
+  const body = puckMesh.userData.physicsBody;
+  const maxZ = TABLE_DEPTH / 2 - PUCK_RADIUS;
+  const maxX = TABLE_WIDTH / 2 - PUCK_RADIUS;
+
+  // Contención contra bandas laterales (Z)
+  if (Math.abs(puckMesh.position.z) > maxZ) {
+    puckMesh.position.z = Math.sign(puckMesh.position.z) * maxZ;
+    if (body) {
+      const v = body.getLinearVelocity();
+      body.setLinearVelocity(new AmmoLib.btVector3(v.x(), 0, -Math.sign(puckMesh.position.z) * Math.abs(v.z()) * 0.92));
+      const t = new AmmoLib.btTransform();
+      t.setIdentity();
+      t.setOrigin(new AmmoLib.btVector3(puckMesh.position.x, PUCK_HEIGHT / 2 + 0.005, puckMesh.position.z));
+      body.setWorldTransform(t);
+      body.activate();
+    }
+  }
+
+  // Contención contra paredes cortas fuera de las porterías (X)
+  if (Math.abs(puckMesh.position.z) > GOAL_WIDTH / 2 - PUCK_RADIUS * 0.2 && Math.abs(puckMesh.position.x) > maxX) {
+    puckMesh.position.x = Math.sign(puckMesh.position.x) * maxX;
+    if (body) {
+      const v = body.getLinearVelocity();
+      body.setLinearVelocity(new AmmoLib.btVector3(-Math.sign(puckMesh.position.x) * Math.abs(v.x()) * 0.92, 0, v.z()));
+      const t = new AmmoLib.btTransform();
+      t.setIdentity();
+      t.setOrigin(new AmmoLib.btVector3(puckMesh.position.x, PUCK_HEIGHT / 2 + 0.005, puckMesh.position.z));
+      body.setWorldTransform(t);
+      body.activate();
+    }
+  }
+
+  // Solo resetear si de verdad escapó muy lejos de la mesa
+  const limitX = TABLE_WIDTH / 2 + 2.5;
+  const limitZ = TABLE_DEPTH / 2 + 2.5;
   if (
     Math.abs(puckMesh.position.x) > limitX ||
-    Math.abs(puckMesh.position.z) > limitZ ||
-    puckMesh.position.y < -0.2 ||
-    puckMesh.position.y > 0.85
+    Math.abs(puckMesh.position.z) > limitZ
   ) {
     resetPuck(0);
   }
@@ -719,25 +731,6 @@ function checkGoals() {
 
   const px = puckMesh.position.x;
   const pz = puckMesh.position.z;
-
-  // En Práctica, la pared derecha (J2) siempre devuelve el disco para peloteo continuo
-  if (mode === "practice" && px > TABLE_WIDTH / 2 - PUCK_RADIUS - 0.04) {
-    const body = puckMesh.userData.physicsBody;
-    if (body) {
-      const v = body.getLinearVelocity();
-      if (v.x() > 0) {
-        puckMesh.position.x = TABLE_WIDTH / 2 - PUCK_RADIUS - 0.05;
-        const t = new AmmoLib.btTransform();
-        t.setIdentity();
-        t.setOrigin(new AmmoLib.btVector3(puckMesh.position.x, PUCK_HEIGHT / 2 + 0.005, pz));
-        body.setWorldTransform(t);
-        body.setLinearVelocity(new AmmoLib.btVector3(-Math.max(5.5, Math.abs(v.x()) * 0.95), 0, v.z()));
-        body.activate();
-        playAirHockeyWallBounceSound(0.75);
-      }
-    }
-    return;
-  }
 
   if (Math.abs(pz) > GOAL_WIDTH / 2 + 0.05) return;
 
@@ -753,12 +746,23 @@ function checkGoals() {
   playAirHockeyGoalHornSound();
   goalCooldown = 1.1;
   if (mode === "practice") {
-    if (px < -TABLE_WIDTH / 2 - PUCK_RADIUS * 0.4) {
-      goalCooldown = 0.9;
+    if (scorer === 1) {
+      rallyCount += 1;
+      if (rallyCount > bestRally) bestRally = rallyCount;
+      playApplauseSound();
+      updateHUD(`¡Gol en Práctica! · Récord: ${bestRally}`);
+      ctx.showWiiAnnouncement({
+        title: "¡GOL!",
+        sub: `Racha: ${rallyCount} · Récord: ${bestRally}`,
+        type: "p1",
+        badgeText: String(rallyCount),
+      });
+      resetPuck(2);
+    } else {
       rallyCount = 0;
       playAwwSound();
       updateHUD(`Práctica · Récord: ${bestRally}`);
-      resetPuck(0);
+      resetPuck(1);
     }
     return;
   }
@@ -767,8 +771,8 @@ function checkGoals() {
   const isBot = mode === "bot" && scorer === 2;
   const scorerLabel = isBot ? "BOT IA" : `JUGADOR ${scorer}`;
 
-  const winGoal = getWinScore();
-  const isSuddenDeath = !!ctx?.getActiveRules?.().suddenDeath && scores[1] === winGoal - 1 && scores[2] === winGoal - 1;
+  const suddenDeath = !!ctx?.getActiveRules?.().suddenDeath;
+  const winGoal = suddenDeath ? 1 : getWinScore();
 
   if (scores[scorer] >= winGoal) {
     gameOver = true;
@@ -776,7 +780,9 @@ function checkGoals() {
     const result = {
       event: "win",
       winner: scorer,
-      reason: `${scorerLabel} gana ${scores[1]} - ${scores[2]}`,
+      reason: suddenDeath
+        ? `⚡ ¡Muerte Súbita! ${scorerLabel} gana ${scores[1]} - ${scores[2]}`
+        : `${scorerLabel} gana ${scores[1]} - ${scores[2]}`,
     };
     updateHUD(result.reason);
 
@@ -803,16 +809,12 @@ function checkGoals() {
   if (isBot) playAwwSound();
   else playApplauseSound();
 
-  updateHUD(
-    isSuddenDeath
-      ? `⚡ ¡MUERTE SÚBITA! (${scores[1]} - ${scores[2]})`
-      : `¡Gol de ${scorerLabel}! (${scores[1]} - ${scores[2]})`
-  );
+  updateHUD(`¡Gol de ${scorerLabel}! (${scores[1]} - ${scores[2]})`);
   ctx.showWiiAnnouncement({
-    title: isSuddenDeath ? "⚡ ¡MUERTE SÚBITA!" : `¡GOL DE ${scorerLabel}!`,
-    sub: isSuddenDeath ? "El próximo gol gana la partida" : `Marcador: ${scores[1]} - ${scores[2]}`,
-    type: isSuddenDeath ? "foul" : scorer === 1 ? "p1" : "p2",
-    badgeText: isSuddenDeath ? "⚡" : String(scores[scorer]),
+    title: `¡GOL DE ${scorerLabel}!`,
+    sub: `Marcador: ${scores[1]} - ${scores[2]}`,
+    type: scorer === 1 ? "p1" : "p2",
+    badgeText: String(scores[scorer]),
   });
 
   if (onlineState.active && onlineState.isHost) {
@@ -958,7 +960,7 @@ export const airHockeyGame = {
     const isP2View = onlineState.active && onlineState.playerNum === 2;
     const sign = isP2View ? 1 : -1;
     return {
-      targetPos: new THREE.Vector3(sign * 9.0, 6.2, 0),
+      targetPos: new THREE.Vector3(sign * 10.6, 7.0, 0),
       lookAtPos: new THREE.Vector3(0, 0, 0),
     };
   },
@@ -1035,14 +1037,24 @@ export const airHockeyGame = {
         resolvePaddlePuckCollision(p1Pos, p1Vel, 1);
         resolvePaddlePuckCollision(p2Pos, p2Vel, 2);
 
-        // Mantener disco dentro de límites verticales y detectar rebote en bandas
+        // Mantener disco clavado en plano XZ (sin vuelo en Y) y detectar rebote en bandas
         if (puckMesh) {
-          puckMesh.position.y = PUCK_HEIGHT / 2 + 0.005;
+          const targetY = PUCK_HEIGHT / 2 + 0.005;
+          puckMesh.position.y = targetY;
           const body = puckMesh.userData.physicsBody;
           if (body) {
             const v = body.getLinearVelocity();
-            const vx = v.x();
-            const vz = v.z();
+            let vx = v.x();
+            let vz = v.z();
+            const maxSpd = getMaxPuckSpeed();
+            const spd = Math.hypot(vx, vz);
+            if (spd > maxSpd) {
+              vx = (vx / spd) * maxSpd;
+              vz = (vz / spd) * maxSpd;
+            }
+            if (Math.abs(v.y()) > 0.001 || spd > maxSpd) {
+              body.setLinearVelocity(new AmmoLib.btVector3(vx, 0, vz));
+            }
             const hitZWall = Math.abs(puckMesh.position.z) > TABLE_DEPTH / 2 - PUCK_RADIUS - 0.08 && prevPuckVz * vz < 0;
             const hitXWall =
               Math.abs(puckMesh.position.x) > TABLE_WIDTH / 2 - PUCK_RADIUS - 0.08 &&

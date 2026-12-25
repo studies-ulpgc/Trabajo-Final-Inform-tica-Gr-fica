@@ -454,11 +454,18 @@ function triggerServe() {
   const body = ballMesh.userData.physicsBody;
   if (!body) return;
 
+  const sx = server === 1 ? p1Pos.x : p2Pos.x;
+  const sz = server === 1 ? TABLE_DEPTH / 2 - 0.35 : -(TABLE_DEPTH / 2 - 0.35);
+  ballMesh.position.set(sx, 0.72, sz);
+  const t = new AmmoLib.btTransform();
+  t.setIdentity();
+  t.setOrigin(new AmmoLib.btVector3(sx, 0.72, sz));
+  body.setWorldTransform(t);
+
   // Saque limpio con un bote en campo rival
   const dirZ = server === 1 ? -1 : 1;
-  const paddleX = server === 1 ? p1Pos.x : p2Pos.x;
-  const targetX = THREE.MathUtils.clamp(-paddleX * 0.45 + (Math.random() - 0.5) * 0.8, -1.3, 1.3);
-  const vx = (targetX - ballMesh.position.x) * 0.9;
+  const targetX = THREE.MathUtils.clamp(-sx * 0.45 + (Math.random() - 0.5) * 0.8, -1.3, 1.3);
+  const vx = (targetX - sx) * 0.9;
   const vy = 3.2;
   const vz = dirZ * 7.4;
 
@@ -619,9 +626,9 @@ function awardPoint(scorer, reasonText) {
 
   const winPts = getWinScore();
   const suddenDeath = !!ctx?.getActiveRules?.().suddenDeath;
-  const reachedTarget = scores[scorer] >= winPts;
-  const leadByTwo = Math.abs(scores[1] - scores[2]) >= 2;
-  const hasWon = reachedTarget && (suddenDeath || leadByTwo || scores[1] < winPts - 1 || scores[2] < winPts - 1);
+  const hasWon = suddenDeath
+    ? scores[scorer] >= 1
+    : (scores[scorer] >= winPts && (Math.abs(scores[1] - scores[2]) >= 2 || (scores[1] < winPts - 1 && scores[2] < winPts - 1)));
 
   if (hasWon) {
     gameOver = true;
@@ -629,7 +636,9 @@ function awardPoint(scorer, reasonText) {
     const result = {
       event: "win",
       winner: scorer,
-      reason: `${scorerLabel} gana ${scores[1]} - ${scores[2]}`,
+      reason: suddenDeath
+        ? `⚡ ¡Muerte Súbita! ${scorerLabel} gana ${scores[1]} - ${scores[2]}`
+        : `${scorerLabel} gana ${scores[1]} - ${scores[2]}`,
     };
     updateHUD(result.reason);
 
@@ -988,6 +997,13 @@ export const pingPongGame = {
           const sx = server === 1 ? p1Pos.x : p2Pos.x;
           const sz = server === 1 ? TABLE_DEPTH / 2 - 0.35 : -(TABLE_DEPTH / 2 - 0.35);
           ballMesh.position.set(sx, 0.72, sz);
+          const body = ballMesh.userData.physicsBody;
+          if (body) {
+            const t = new AmmoLib.btTransform();
+            t.setIdentity();
+            t.setOrigin(new AmmoLib.btVector3(sx, 0.72, sz));
+            body.setWorldTransform(t);
+          }
           if (serveIndicator) {
             serveIndicator.position.set(sx, 0.02, sz);
             const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.14;

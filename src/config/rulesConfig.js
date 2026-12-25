@@ -90,7 +90,7 @@ export const RULES_SCHEMA = {
           },
           {
             key: "jumpShot",
-            label: "Salto de bola (tecla J o inclinar taco W/S)",
+            label: "Salto de bola (tecla J)",
             type: "checkbox",
             defaultNormal: false,
             defaultHardcore: true,
@@ -190,7 +190,7 @@ export const RULES_SCHEMA = {
           },
           {
             key: "suddenDeath",
-            label: "Muerte súbita en empate final",
+            label: "Muerte súbita",
             type: "checkbox",
             defaultNormal: false,
             defaultHardcore: true,

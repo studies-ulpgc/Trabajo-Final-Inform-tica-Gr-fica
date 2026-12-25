@@ -1115,14 +1115,14 @@ canvas {
     flex-direction: row;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 6px;
   }
 
   .player-card {
     min-width: 0;
     max-width: 100%;
-    padding: 4px 8px;
-    gap: 5px;
+    padding: 5px 10px;
+    gap: 7px;
   }
 
   .group-badge {
@@ -1155,11 +1155,11 @@ canvas {
   }
 
   #hud-actions {
-    top: 58px;
+    top: 72px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    gap: 5px;
+    gap: 6px;
   }
 
   .icon-btn {
@@ -1432,19 +1432,16 @@ body.split-horiz-hud #hud-top {
 }
 body.split-horiz-hud #card-p2 {
   position: fixed;
-  bottom: calc(50% + 8px);
-  right: 8px;
-  top: auto;
-  left: auto;
-  transform: rotate(180deg);
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
   pointer-events: auto;
 }
 body.split-horiz-hud #card-p1 {
   position: fixed;
-  top: calc(50% + 8px);
-  left: 8px;
-  bottom: auto;
-  transform: none;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
   pointer-events: auto;
 }
 body.split-horiz-hud .hud-center {

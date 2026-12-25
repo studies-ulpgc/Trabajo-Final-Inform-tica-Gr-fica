@@ -129,36 +129,46 @@
       </div>
     </div>
 
-    <div id="hud-top">
-      <div id="card-p1" class="player-card p1 active">
-        <div id="badge-p1" class="group-badge open" title="Grupo asignado">?</div>
-        <div class="player-info">
-          <span id="name-p1" class="player-name">Jugador 1</span>
-          <span id="sub-p1" class="player-sub">Mesa abierta · 7 rest.</span>
+    <div id="hud-top-bar">
+      <div id="hud-top">
+        <div id="card-p1" class="player-card p1 active">
+          <div id="badge-p1" class="group-badge open" title="Grupo asignado">?</div>
+          <div class="player-info">
+            <span id="name-p1" class="player-name">Jugador 1</span>
+            <span id="sub-p1" class="player-sub">Mesa abierta · 7 rest.</span>
+          </div>
         </div>
-      </div>
 
-      <div class="hud-center">
-        <div id="turn-banner" class="turn-banner">Turno: Jugador 1</div>
+        <div class="hud-center">
+          <div id="turn-banner" class="turn-banner">Turno: Jugador 1</div>
 
-        <div class="pocketed-dropdown-wrapper">
-          <button id="btn-pocketed-toggle" class="hud-pill-btn">
-            Bolas metidas (<span id="pocketed-count">0</span>)
-          </button>
-          <div id="pocketed-panel" class="pocketed-panel hidden">
-            <div id="pocketed-list" class="pocketed-list">
-              <span class="empty-msg">Aún no ha caído ninguna bola</span>
+          <div class="pocketed-dropdown-wrapper">
+            <button id="btn-pocketed-toggle" class="hud-pill-btn">
+              Bolas metidas (<span id="pocketed-count">0</span>)
+            </button>
+            <div id="pocketed-panel" class="pocketed-panel hidden">
+              <div id="pocketed-list" class="pocketed-list">
+                <span class="empty-msg">Aún no ha caído ninguna bola</span>
+              </div>
             </div>
           </div>
         </div>
+
+        <div id="card-p2" class="player-card p2">
+          <div class="player-info right">
+            <span id="name-p2" class="player-name">Jugador 2</span>
+            <span id="sub-p2" class="player-sub">Mesa abierta · 7 rest.</span>
+          </div>
+          <div id="badge-p2" class="group-badge open" title="Grupo asignado">?</div>
+        </div>
       </div>
 
-      <div id="card-p2" class="player-card p2">
-        <div class="player-info right">
-          <span id="name-p2" class="player-name">Jugador 2</span>
-          <span id="sub-p2" class="player-sub">Mesa abierta · 7 rest.</span>
-        </div>
-        <div id="badge-p2" class="group-badge open" title="Grupo asignado">?</div>
+      <div id="hud-actions">
+        <button id="btn-pause" class="icon-btn" title="Pausar (Esc)">⏸</button>
+        <button id="btn-rewind" class="icon-btn hidden" title="Rebobinar último tiro (Práctica)">⏪</button>
+        <button id="btn-surrender" class="icon-btn danger" title="Rendirse">🏳️</button>
+        <button id="btn-sound-mode" class="hud-pill-btn sound-pill" title="Cambiar modo de sonido">👥 Audiencia</button>
+        <button id="btn-help" class="icon-btn help" title="Controles e instrucciones">?</button>
       </div>
     </div>
 
@@ -176,14 +186,6 @@
         <span id="wii-ann-title" class="wii-ann-title">JUGADOR 1</span>
         <span id="wii-ann-sub" class="wii-ann-sub">Juega con Lisas (1 - 7)</span>
       </div>
-    </div>
-
-    <div id="hud-actions">
-      <button id="btn-pause" class="icon-btn" title="Pausar (Esc)">⏸</button>
-      <button id="btn-rewind" class="icon-btn hidden" title="Rebobinar último tiro (Práctica)">⏪</button>
-      <button id="btn-surrender" class="icon-btn danger" title="Rendirse">🏳️</button>
-      <button id="btn-sound-mode" class="hud-pill-btn sound-pill" title="Cambiar modo de sonido">👥 Audiencia</button>
-      <button id="btn-help" class="icon-btn help" title="Controles e instrucciones">?</button>
     </div>
 
     <div id="help-modal" class="modal-overlay hidden">

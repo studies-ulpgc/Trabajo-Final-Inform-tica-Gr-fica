@@ -144,8 +144,8 @@ export function updateSplitOverlay({ enabledForMatch, ctx, keysP1 = "WASD", keys
   if (hudBottom) {
     hudBottom.classList.toggle("hidden", splitNow);
   }
+  btnPause?.classList.toggle("hidden", splitNow);
   if (showInMatch) {
-    btnPause?.classList.toggle("hidden", splitNow);
     btnSurrender?.classList.toggle("hidden", splitNow);
   }
 
