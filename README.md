@@ -60,7 +60,7 @@ Partiendo de la base de **Three.js**, **Ammo.js**, **WebXR** y **PeerJS**, esta 
 - **Multijugador Online con Código QR (`online.js`):** Creación de salas privadas P2P con enlace compartible y **código QR integrado**, permitiendo que un segundo jugador se una al instante escaneándolo desde su **móvil o tablet**.
 - **Reglas Modificables Manualmente (`config/rulesConfig.js`):** Panel de configuración centralizado que permite personalizar los parámetros y reglas de las partidas antes de jugar.
 - **Jugable en PC, Móvil y Tablet:** Diseño completamente responsivo con controles táctiles en pantalla, interfaz adaptativa y perspectivas de cámara ajustadas para orientación vertical en móviles (como en *Ping-Pong*).
-- **Pantalla Dividida PvP Local (`splitScreen.js`):** Modo 1 vs 1 simultáneo en el mismo dispositivo con cámaras independientes, barra de controles compacta para móvil/tablet y badges de jugador posicionados junto a la línea divisoria central.
+- **Pantalla Dividida PvP Local (`splitScreen.js`):** Modo 1 vs 1 simultáneo en el mismo dispositivo con cámaras independientes, **vista Libre 3D orbital en cada mitad** (con 2 dedos en móvil/tablet o ratón en PC), barra de controles compacta y badges de jugador junto a la línea divisoria central.
 - **Sistema de Audio Mixto (`audio.js` + `sounds/`):** Combinación de síntesis procedural en tiempo real (Web Audio API) con pistas de audio reales (`intro.mp3`, `applause.mp3`, `aww.mp3`, `win.mp3`) para mejorar la ambientación.
 
 > [!NOTE]
@@ -71,12 +71,14 @@ Partiendo de la base de **Three.js**, **Ammo.js**, **WebXR** y **PeerJS**, esta 
 
 ## 3. Juegos Incluidos en el Salón 3D
 
+> Todos los juegos son compatibles con **PC, móvil y tablet**, cuentan con **multijugador Online P2P con código QR** y **modo Realidad Aumentada (WebXR AR)**.
+
 | Juego | Módulo | Características Destacadas |
 | :--- | :--- | :--- |
-| **Billar 3D (Bola 8)** | [`src/games/billiards.js`](./src/games/billiards.js) | Física rígida con **Ammo.js**, raycasting predictivo, modos *Práctica* (con rebobinado), *1 vs 1 Local*, *Vs Bot* (3 niveles), *Online P2P con QR*, *WebXR AR* y ventana *PiP*. |
-| **Air Hockey 3D** | [`src/games/airhockey.js`](./src/games/airhockey.js) | Mesa de aire con colisiones rápidas, modo PvP local en pantalla dividida e IA con lógica anti-atasco en esquinas para liberar el disco automáticamente. |
-| **Ping-Pong 3D** | [`src/games/pingpong.js`](./src/games/pingpong.js) | Simulación de peloteo con mesa tridimensional, modo pantalla dividida y cámara dinámica adaptada tanto a escritorio como a móvil/tablet en vertical. |
-| **Cup Pong 3D** | [`src/games/cuppong.js`](./src/games/cuppong.js) | Dinámica de lanzamiento con físicas en tiempo real y detección de encestes sobre los vasos. |
+| **Billar 3D (Bola 8)** | [`src/games/billiards.js`](./src/games/billiards.js) | Física rígida con **Ammo.js**, raycasting predictivo, modos *Práctica* (con rebobinado), *1 vs 1 Local*, *Vs Bot* (3 niveles), ventana *PiP* y controles táctiles de 1 dedo en Libre 3D. |
+| **Air Hockey 3D** | [`src/games/airhockey.js`](./src/games/airhockey.js) | Mesa de aire con colisiones rápidas, PvP local en pantalla dividida con **Libre 3D independiente** (1 dedo mueve, 2 dedos orbitan) e IA con lógica anti-atasco en esquinas. |
+| **Ping-Pong 3D** | [`src/games/pingpong.js`](./src/games/pingpong.js) | Simulación de peloteo con mesa 3D, PvP local en pantalla dividida con **Libre 3D independiente** y cámara dinámica adaptada a móvil/tablet en vertical. |
+| **Cup Pong 3D** | [`src/games/cuppong.js`](./src/games/cuppong.js) | Dinámica de lanzamiento con físicas en tiempo real, detección de encestes, reglas personalizables (como *Sin codo atrás*) y cámara Libre 3D con 1 dedo. |
 
 ---
 
@@ -93,10 +95,22 @@ Selector unificado de los cuatro juegos con estética inspirada en *Wii Sports* 
 </div>
 
 ### 4.2. Air Hockey (PvP)
-Mesa de aire 3D con colisiones rápidas, modo pantalla dividida local.
+Mesa de aire 3D con colisiones rápidas, modo pantalla dividida local (que también lo posee el Ping Pong).
 
 <div align="center">
-  <img src="./readme_media/capturas/02_airhockey.png" alt="Air Hockey" width="750" />
+  <img src="./readme_media/capturas/02_airhockey_pc.png" alt="Air Hockey" width="750" />
+</div>
+
+<div align="center">
+  <img src="./readme_media/capturas/02_airhockey_movil.png" alt="Air Hockey" width="750" />
+</div>
+
+<div align="center">
+  <img src="./readme_media/capturas/02_airhockey_dividida_pc.png" alt="Air Hockey" width="750" />
+</div>
+
+<div align="center">
+  <img src="./readme_media/capturas/02_airhockey_dividida_movil.png" alt="Air Hockey" width="750" />
 </div>
 
 ### 4.3. Ping-Pong (Cámara Móvil / Split)
@@ -106,14 +120,18 @@ Simulación de peloteo con cámara dinámica adaptada tanto a escritorio como a 
   <img src="./readme_media/capturas/03_pingpong_PC.png" alt="Ping-Pong" width="750" />
 </div>
 <div align="center">
-  <img src="./readme_media/capturas/03_pingpong_móvil.png" alt="Ping-Pong" width="750" />
+  <img src="./readme_media/capturas/03_pingpong_movil.png" alt="Ping-Pong" width="750" />
 </div>
 
 ### 4.4. Cup Pong 3D
 Dinámica de lanzamiento con físicas en tiempo real y detección de encestes sobre los vasos.
 
 <div align="center">
-  <img src="./readme_media/capturas/04_cuppong.png" alt="Cup Pong 3D" width="750" />
+  <img src="./readme_media/capturas/04_cuppong_pc.png" alt="Cup Pong 3D" width="750" />
+</div>
+
+<div align="center">
+  <img src="./readme_media/capturas/04_cuppong_movil.png" alt="Cup Pong 3D" width="750" />
 </div>
 
 ### 4.5. Modo Online con QR
@@ -127,11 +145,19 @@ Creación de salas privadas P2P con enlace compartible y código QR para unirse 
 Panel de configuración que permite modificar manualmente los parámetros y reglas de las partidas antes de empezar.
 
 <div align="center">
-  <img src="./readme_media/capturas/06_reglas.png" alt="Reglas Manuales" width="750" />
+  <img src="./readme_media/capturas/06_reglas_tipo1.png" alt="Reglas Manuales" width="750" />
+</div>
+
+<div align="center">
+  <img src="./readme_media/capturas/06_reglas_tipo2.png" alt="Reglas Manuales" width="750" />
 </div>
 
 ### 4.7. Modo AR
 Tablero disponible en AR en todos los juegos, en este ejemplo se mostrará el billar.
+
+<div align="center">
+  <img src="./readme_media/capturas/07_billar_sin_ar.png" alt="Augmented Reality" width="750" />
+</div>
 
 <div align="center">
   <img src="./readme_media/capturas/07_ar.png" alt="Augmented Reality" width="750" />
